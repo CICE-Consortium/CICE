@@ -5498,6 +5498,7 @@
       real(kind=dbl_kind), dimension(nfreq) :: &
          wave_spectrum_profile  ! dummy wave spectrum, used if wave_spec_type = profile
 
+      character(char_len) :: wave_spec_type
       character(len=*), parameter :: subname = '(init_wave_spec)'
 
       if (local_debug .and. my_task == master_task) write(nu_diag,*) subname,'fdbg start'
@@ -5588,21 +5589,21 @@
 
 !=======================================================================
 !
-!   Decide how wave_spec_file is read.  If it has its own 'time' and 'wavefreq'
-!   variables (wave_spec_timefreq), read the number of wave frequencies and the
-!   time axis here; the frequencies are read later by init_wave_spec, directly
-!   into the arrays that nfreq dimensions.  Otherwise the default
-!   wave_spec_data is used: 6-hourly records, icepack frequencies and nfreq
-!   from the namelist.
+!     Read wave_spec_file using:
 !
-!   Inspired by subroutine hycom_atm_files, which reads the time axis of the
-!   HYCOM atmospheric forcing in the same way.
+!     - wave_spec_timefreq:
+!       If wave_spec_file has its own 'time' and 'wavefreq' variables, the
+!       number of wave frequencies (nfreq) and the time axis is read from file.
+!       The wave frequencies (wavefreq) used are read later by init_wave_spec.
 !
-!   NOTE:
-!      With wave_spec_timefreq the file, not the namelist, defines nfreq.
-!      This routine must therefore be called before anything dimensioned
-!        with nfreq is allocated (alloc_arrays_column, alloc_forcing); it is called
-!        from input_data in ice_init.F90.
+!     - wave_spec_data (default):
+!       6-hourly records, icepack frequencies and nfreq from the namelist.
+!
+!     wave_spec_timefreq is inspired by subroutine hycom_atm_files, which reads
+!       the time axis of the HYCOM atmospheric forcing in the same way.
+!
+!     This routine must be called before anything dimensioned with nfreq is allocated
+!       (alloc_arrays_column, alloc_forcing); it is called from input_data in ice_init.F90.
 !
       subroutine wave_spec_files
 
@@ -5744,6 +5745,7 @@
 !
 !   Read wave spectra from a file with its own time and frequency axes, and
 !   interpolate them in time.
+!   Read wave spectra from a WAM forcing file and interpolate them in time.
 !
 !   Inspired by subroutine hycom_atm_data: the time axis read by
 !   wave_spec_files is searched for the two records bracketing the current
@@ -5872,6 +5874,7 @@
          endif
 
          call ice_open_nc(wave_spec_file,ncid)
+
          call ice_read_nc_xyf(ncid,recnum  ,'efreq',wave_spectrum_data(:,:,:,1,:), &
               debug_forcing, field_loc=field_loc_center, &
               field_type=field_type_scalar)
