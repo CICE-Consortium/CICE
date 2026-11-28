@@ -69,7 +69,7 @@
       use ice_domain_size, only: max_blocks, max_nstrm, nilyr, nslyr, nblyr, ncat, nfsd
       use ice_dyn_shared, only: kdyn
       use ice_flux, only: mlt_onset, frz_onset, albcnt, snwcnt
-      use ice_grid, only: grid_ice, grid_outfile, &
+      use ice_grid, only: grid_ice, grid_outfile,      &
           grid_atm_thrm, grid_atm_dynu, grid_atm_dynv, &
           grid_ocn_thrm, grid_ocn_dynu, grid_ocn_dynv
       use ice_history_shared ! everything
@@ -98,13 +98,13 @@
       integer (kind=int_kind), dimension(max_nstrm) :: &
          ntmp
       integer (kind=int_kind) :: nml_error ! namelist i/o error flag
-      character (len=25) :: &
+      character (len=25) ::               &
          str2D_gat, str2d_gau, str2d_gav, &  ! dimensions for t, u, v atm grid (ga)
          str2D_got, str2d_gou, str2d_gov     ! dimensions for t, u, v ocn grid (go)
-      character (len=25) :: &
-         cstr_gat, cstr_gau, cstr_gav, &     ! mask area name for t, u, v atm grid (ga)
+      character (len=25) ::               &
+         cstr_gat, cstr_gau, cstr_gav,    &  ! mask area name for t, u, v atm grid (ga)
          cstr_got, cstr_gou, cstr_gov        ! mask area name for t, u, v ocn grid (go)
-      character (len=25) :: &
+      character (len=25) ::               &
          gridstr2D, gridstr                  ! temporary string names
       character(len=char_len)      :: description
       character(len=char_len_long) :: tmpstr2 ! for namelist check
@@ -224,11 +224,11 @@
          secday_out=secday, rad_to_deg_out=rad_to_deg)
       call icepack_query_parameters(formdrag_out=formdrag, skl_bgc_out=skl_bgc, &
          solve_zbgc_out=solve_zbgc, z_tracers_out=z_tracers)
-      call icepack_query_tracer_flags(tr_iage_out=tr_iage, tr_FY_out=tr_FY, &
-         tr_lvl_out=tr_lvl, tr_pond_out=tr_pond, tr_aero_out=tr_aero, &
+      call icepack_query_tracer_flags(tr_iage_out=tr_iage, tr_FY_out=tr_FY,     &
+         tr_lvl_out=tr_lvl, tr_pond_out=tr_pond, tr_aero_out=tr_aero,           &
          tr_brine_out=tr_brine, tr_fsd_out=tr_fsd, tr_snow_out=tr_snow)
       call icepack_warnings_flush(nu_diag)
-      if (icepack_warnings_aborted()) call abort_ice(error_message=subname, &
+      if (icepack_warnings_aborted()) call abort_ice(error_message=subname,     &
          file=__FILE__, line=__LINE__)
 
       if (my_task == master_task) then
@@ -290,7 +290,7 @@
       if (nstreams == 0 .and. my_task == master_task) write (nu_diag,*) subname,' WARNING: No history output'
       do ns1 = 1, nstreams
          do ns2 = 1, nstreams
-            if (histfreq(ns1) == histfreq(ns2) .and. ns1/=ns2 &
+            if (histfreq(ns1) == histfreq(ns2) .and. ns1/=ns2                      &
                .and. my_task == master_task) then
                call abort_ice(subname//' ERROR: histfreq elements must be unique', &
                     file=__FILE__, line=__LINE__)
@@ -307,7 +307,7 @@
       endif
 
       if (.not. tr_iage) then
-         f_iage = 'x'
+         f_iage    = 'x'
          f_dagedtt = 'x'
          f_dagedtd = 'x'
       endif
@@ -338,14 +338,14 @@
       if (f_fmeltt_ai(1:1) /= 'x') f_fmelttn_ai = f_fmeltt_ai
 
       if (grid_ice == 'CD' .or. grid_ice == 'C') then
-         f_uvelE = f_uvel
-         f_vvelE = f_vvel
-         f_icespdE = f_icespd
-         f_icedirE = f_icedir
-         f_uvelN = f_uvel
-         f_vvelN = f_vvel
-         f_icespdN = f_icespd
-         f_icedirN = f_icedir
+         f_uvelE    = f_uvel
+         f_vvelE    = f_vvel
+         f_icespdE  = f_icespd
+         f_icedirE  = f_icedir
+         f_uvelN    = f_uvel
+         f_vvelN    = f_vvel
+         f_icespdN  = f_icespd
+         f_icedirN  = f_icedir
          f_strairxN = f_strairx
          f_strairyN = f_strairy
          f_strairxE = f_strairx
@@ -366,134 +366,134 @@
          f_strtltyN = f_strtlty
          f_strtltxE = f_strtltx
          f_strtltyE = f_strtlty
-         f_taubxN = f_taubx
-         f_taubyN = f_tauby
-         f_taubxE = f_taubx
-         f_taubyE = f_tauby
+         f_taubxN   = f_taubx
+         f_taubyN   = f_tauby
+         f_taubxE   = f_taubx
+         f_taubyE   = f_tauby
       endif
 
-      call broadcast_scalar (f_tlon, master_task)
-      call broadcast_scalar (f_tlat, master_task)
-      call broadcast_scalar (f_ulon, master_task)
-      call broadcast_scalar (f_ulat, master_task)
-      call broadcast_scalar (f_nlon, master_task)
-      call broadcast_scalar (f_nlat, master_task)
-      call broadcast_scalar (f_elon, master_task)
-      call broadcast_scalar (f_elat, master_task)
-      call broadcast_scalar (f_tmask, master_task)
-      call broadcast_scalar (f_umask, master_task)
-      call broadcast_scalar (f_nmask, master_task)
-      call broadcast_scalar (f_emask, master_task)
+      call broadcast_scalar (f_tlon   , master_task)
+      call broadcast_scalar (f_tlat   , master_task)
+      call broadcast_scalar (f_ulon   , master_task)
+      call broadcast_scalar (f_ulat   , master_task)
+      call broadcast_scalar (f_nlon   , master_task)
+      call broadcast_scalar (f_nlat   , master_task)
+      call broadcast_scalar (f_elon   , master_task)
+      call broadcast_scalar (f_elat   , master_task)
+      call broadcast_scalar (f_tmask  , master_task)
+      call broadcast_scalar (f_umask  , master_task)
+      call broadcast_scalar (f_nmask  , master_task)
+      call broadcast_scalar (f_emask  , master_task)
       call broadcast_scalar (f_blkmask, master_task)
-      call broadcast_scalar (f_tarea, master_task)
-      call broadcast_scalar (f_uarea, master_task)
-      call broadcast_scalar (f_narea, master_task)
-      call broadcast_scalar (f_earea, master_task)
-      call broadcast_scalar (f_dxt, master_task)
-      call broadcast_scalar (f_dyt, master_task)
-      call broadcast_scalar (f_dxu, master_task)
-      call broadcast_scalar (f_dyu, master_task)
-      call broadcast_scalar (f_dxn, master_task)
-      call broadcast_scalar (f_dyn, master_task)
-      call broadcast_scalar (f_dxe, master_task)
-      call broadcast_scalar (f_dye, master_task)
-      call broadcast_scalar (f_HTN, master_task)
-      call broadcast_scalar (f_HTE, master_task)
-      call broadcast_scalar (f_ANGLE, master_task)
-      call broadcast_scalar (f_ANGLET, master_task)
-      call broadcast_scalar (f_bounds, master_task)
-      call broadcast_scalar (f_NCAT, master_task)
-      call broadcast_scalar (f_VGRDi, master_task)
-      call broadcast_scalar (f_VGRDs, master_task)
-      call broadcast_scalar (f_VGRDb, master_task)
-      call broadcast_scalar (f_VGRDa, master_task)
-      call broadcast_scalar (f_NFSD, master_task)
+      call broadcast_scalar (f_tarea  , master_task)
+      call broadcast_scalar (f_uarea  , master_task)
+      call broadcast_scalar (f_narea  , master_task)
+      call broadcast_scalar (f_earea  , master_task)
+      call broadcast_scalar (f_dxt    , master_task)
+      call broadcast_scalar (f_dyt    , master_task)
+      call broadcast_scalar (f_dxu    , master_task)
+      call broadcast_scalar (f_dyu    , master_task)
+      call broadcast_scalar (f_dxn    , master_task)
+      call broadcast_scalar (f_dyn    , master_task)
+      call broadcast_scalar (f_dxe    , master_task)
+      call broadcast_scalar (f_dye    , master_task)
+      call broadcast_scalar (f_HTN    , master_task)
+      call broadcast_scalar (f_HTE    , master_task)
+      call broadcast_scalar (f_ANGLE  , master_task)
+      call broadcast_scalar (f_ANGLET , master_task)
+      call broadcast_scalar (f_bounds , master_task)
+      call broadcast_scalar (f_NCAT   , master_task)
+      call broadcast_scalar (f_VGRDi  , master_task)
+      call broadcast_scalar (f_VGRDs  , master_task)
+      call broadcast_scalar (f_VGRDb  , master_task)
+      call broadcast_scalar (f_VGRDa  , master_task)
+      call broadcast_scalar (f_NFSD   , master_task)
 
 !     call broadcast_scalar (f_example, master_task)
-      call broadcast_scalar (f_CMIP, master_task)
-      call broadcast_scalar (f_hi, master_task)
-      call broadcast_scalar (f_hs, master_task)
-      call broadcast_scalar (f_snowfrac, master_task)
-      call broadcast_scalar (f_snowfracn, master_task)
-      call broadcast_scalar (f_Tsfc, master_task)
-      call broadcast_scalar (f_aice, master_task)
-      call broadcast_scalar (f_aice_init, master_task)
-      call broadcast_scalar (f_uvel, master_task)
-      call broadcast_scalar (f_vvel, master_task)
-      call broadcast_scalar (f_icespd, master_task)
-      call broadcast_scalar (f_icedir, master_task)
-      call broadcast_scalar (f_uvelE, master_task)
-      call broadcast_scalar (f_vvelE, master_task)
+      call broadcast_scalar (f_CMIP   , master_task)
+      call broadcast_scalar (f_hi     , master_task)
+      call broadcast_scalar (f_hs     , master_task)
+      call broadcast_scalar (f_snowfrac,master_task)
+      call broadcast_scalar (f_snowfracn,master_task)
+      call broadcast_scalar (f_Tsfc   , master_task)
+      call broadcast_scalar (f_aice   , master_task)
+      call broadcast_scalar (f_aice_init,master_task)
+      call broadcast_scalar (f_uvel   , master_task)
+      call broadcast_scalar (f_vvel   , master_task)
+      call broadcast_scalar (f_icespd , master_task)
+      call broadcast_scalar (f_icedir , master_task)
+      call broadcast_scalar (f_uvelE  , master_task)
+      call broadcast_scalar (f_vvelE  , master_task)
       call broadcast_scalar (f_icespdE, master_task)
       call broadcast_scalar (f_icedirE, master_task)
-      call broadcast_scalar (f_uvelN, master_task)
-      call broadcast_scalar (f_vvelN, master_task)
+      call broadcast_scalar (f_uvelN  , master_task)
+      call broadcast_scalar (f_vvelN  , master_task)
       call broadcast_scalar (f_icespdN, master_task)
       call broadcast_scalar (f_icedirN, master_task)
-      call broadcast_scalar (f_uatm, master_task)
-      call broadcast_scalar (f_vatm, master_task)
-      call broadcast_scalar (f_atmspd, master_task)
-      call broadcast_scalar (f_atmdir, master_task)
-      call broadcast_scalar (f_sice, master_task)
-      call broadcast_scalar (f_fswup, master_task)
-      call broadcast_scalar (f_fswdn, master_task)
-      call broadcast_scalar (f_flwdn, master_task)
-      call broadcast_scalar (f_snow, master_task)
+      call broadcast_scalar (f_uatm   , master_task)
+      call broadcast_scalar (f_vatm   , master_task)
+      call broadcast_scalar (f_atmspd , master_task)
+      call broadcast_scalar (f_atmdir , master_task)
+      call broadcast_scalar (f_sice   , master_task)
+      call broadcast_scalar (f_fswup  , master_task)
+      call broadcast_scalar (f_fswdn  , master_task)
+      call broadcast_scalar (f_flwdn  , master_task)
+      call broadcast_scalar (f_snow   , master_task)
       call broadcast_scalar (f_snow_ai, master_task)
-      call broadcast_scalar (f_rain, master_task)
+      call broadcast_scalar (f_rain   , master_task)
       call broadcast_scalar (f_rain_ai, master_task)
-      call broadcast_scalar (f_sst, master_task)
-      call broadcast_scalar (f_sss, master_task)
-      call broadcast_scalar (f_uocn, master_task)
-      call broadcast_scalar (f_vocn, master_task)
-      call broadcast_scalar (f_ocnspd, master_task)
-      call broadcast_scalar (f_ocndir, master_task)
-      call broadcast_scalar (f_frzmlt, master_task)
-      call broadcast_scalar (f_fswfac, master_task)
-      call broadcast_scalar (f_fswint_ai, master_task)
-      call broadcast_scalar (f_fswabs, master_task)
-      call broadcast_scalar (f_fswabs_ai, master_task)
-      call broadcast_scalar (f_albsni, master_task)
-      call broadcast_scalar (f_alvdr, master_task)
-      call broadcast_scalar (f_alidr, master_task)
-      call broadcast_scalar (f_alvdf, master_task)
-      call broadcast_scalar (f_alidf, master_task)
-      call broadcast_scalar (f_alvdr_ai, master_task)
-      call broadcast_scalar (f_alidr_ai, master_task)
-      call broadcast_scalar (f_alvdf_ai, master_task)
-      call broadcast_scalar (f_alidf_ai, master_task)
-      call broadcast_scalar (f_albice, master_task)
-      call broadcast_scalar (f_albsno, master_task)
-      call broadcast_scalar (f_albpnd, master_task)
-      call broadcast_scalar (f_coszen, master_task)
-      call broadcast_scalar (f_flat, master_task)
+      call broadcast_scalar (f_sst    , master_task)
+      call broadcast_scalar (f_sss    , master_task)
+      call broadcast_scalar (f_uocn   , master_task)
+      call broadcast_scalar (f_vocn   , master_task)
+      call broadcast_scalar (f_ocnspd , master_task)
+      call broadcast_scalar (f_ocndir , master_task)
+      call broadcast_scalar (f_frzmlt , master_task)
+      call broadcast_scalar (f_fswfac , master_task)
+      call broadcast_scalar (f_fswint_ai,master_task)
+      call broadcast_scalar (f_fswabs , master_task)
+      call broadcast_scalar (f_fswabs_ai,master_task)
+      call broadcast_scalar (f_albsni , master_task)
+      call broadcast_scalar (f_alvdr  , master_task)
+      call broadcast_scalar (f_alidr  , master_task)
+      call broadcast_scalar (f_alvdf  , master_task)
+      call broadcast_scalar (f_alidf  , master_task)
+      call broadcast_scalar (f_alvdr_ai,master_task)
+      call broadcast_scalar (f_alidr_ai,master_task)
+      call broadcast_scalar (f_alvdf_ai,master_task)
+      call broadcast_scalar (f_alidf_ai,master_task)
+      call broadcast_scalar (f_albice , master_task)
+      call broadcast_scalar (f_albsno , master_task)
+      call broadcast_scalar (f_albpnd , master_task)
+      call broadcast_scalar (f_coszen , master_task)
+      call broadcast_scalar (f_flat   , master_task)
       call broadcast_scalar (f_flat_ai, master_task)
-      call broadcast_scalar (f_fsens, master_task)
-      call broadcast_scalar (f_fsens_ai, master_task)
-      call broadcast_scalar (f_flwup, master_task)
-      call broadcast_scalar (f_flwup_ai, master_task)
-      call broadcast_scalar (f_evap, master_task)
+      call broadcast_scalar (f_fsens  , master_task)
+      call broadcast_scalar (f_fsens_ai,master_task)
+      call broadcast_scalar (f_flwup  , master_task)
+      call broadcast_scalar (f_flwup_ai,master_task)
+      call broadcast_scalar (f_evap   , master_task)
       call broadcast_scalar (f_evap_ai, master_task)
-      call broadcast_scalar (f_Tair, master_task)
-      call broadcast_scalar (f_Tref, master_task)
-      call broadcast_scalar (f_Qref, master_task)
-      call broadcast_scalar (f_congel, master_task)
-      call broadcast_scalar (f_frazil, master_task)
-      call broadcast_scalar (f_snoice, master_task)
-      call broadcast_scalar (f_dsnow, master_task)
-      call broadcast_scalar (f_meltt, master_task)
-      call broadcast_scalar (f_melts, master_task)
-      call broadcast_scalar (f_meltb, master_task)
-      call broadcast_scalar (f_meltl, master_task)
-      call broadcast_scalar (f_fresh, master_task)
-      call broadcast_scalar (f_fresh_ai, master_task)
-      call broadcast_scalar (f_fsalt, master_task)
-      call broadcast_scalar (f_fsalt_ai, master_task)
-      call broadcast_scalar (f_fbot, master_task)
-      call broadcast_scalar (f_fhocn, master_task)
-      call broadcast_scalar (f_fhocn_ai, master_task)
+      call broadcast_scalar (f_Tair   , master_task)
+      call broadcast_scalar (f_Tref   , master_task)
+      call broadcast_scalar (f_Qref   , master_task)
+      call broadcast_scalar (f_congel , master_task)
+      call broadcast_scalar (f_frazil , master_task)
+      call broadcast_scalar (f_snoice , master_task)
+      call broadcast_scalar (f_dsnow  , master_task)
+      call broadcast_scalar (f_meltt  , master_task)
+      call broadcast_scalar (f_melts  , master_task)
+      call broadcast_scalar (f_meltb  , master_task)
+      call broadcast_scalar (f_meltl  , master_task)
+      call broadcast_scalar (f_fresh  , master_task)
+      call broadcast_scalar (f_fresh_ai,master_task)
+      call broadcast_scalar (f_fsalt  , master_task)
+      call broadcast_scalar (f_fsalt_ai,master_task)
+      call broadcast_scalar (f_fbot   , master_task)
+      call broadcast_scalar (f_fhocn  , master_task)
+      call broadcast_scalar (f_fhocn_ai,master_task)
       call broadcast_scalar (f_fswthru, master_task)
-      call broadcast_scalar (f_fswthru_ai, master_task)
+      call broadcast_scalar (f_fswthru_ai,master_task)
       call broadcast_scalar (f_strairx, master_task)
       call broadcast_scalar (f_strairy, master_task)
       call broadcast_scalar (f_strtltx, master_task)
@@ -504,64 +504,64 @@
       call broadcast_scalar (f_strocny, master_task)
       call broadcast_scalar (f_strintx, master_task)
       call broadcast_scalar (f_strinty, master_task)
-      call broadcast_scalar (f_taubx, master_task)
-      call broadcast_scalar (f_tauby, master_task)
-      call broadcast_scalar (f_strairxN, master_task)
-      call broadcast_scalar (f_strairyN, master_task)
-      call broadcast_scalar (f_strtltxN, master_task)
-      call broadcast_scalar (f_strtltyN, master_task)
-      call broadcast_scalar (f_strcorxN, master_task)
-      call broadcast_scalar (f_strcoryN, master_task)
-      call broadcast_scalar (f_strocnxN, master_task)
-      call broadcast_scalar (f_strocnyN, master_task)
-      call broadcast_scalar (f_strintxN, master_task)
-      call broadcast_scalar (f_strintyN, master_task)
-      call broadcast_scalar (f_taubxN, master_task)
-      call broadcast_scalar (f_taubyN, master_task)
-      call broadcast_scalar (f_strairxE, master_task)
-      call broadcast_scalar (f_strairyE, master_task)
-      call broadcast_scalar (f_strtltxE, master_task)
-      call broadcast_scalar (f_strtltyE, master_task)
-      call broadcast_scalar (f_strcorxE, master_task)
-      call broadcast_scalar (f_strcoryE, master_task)
-      call broadcast_scalar (f_strocnxE, master_task)
-      call broadcast_scalar (f_strocnyE, master_task)
-      call broadcast_scalar (f_strintxE, master_task)
-      call broadcast_scalar (f_strintyE, master_task)
-      call broadcast_scalar (f_taubxE, master_task)
-      call broadcast_scalar (f_taubyE, master_task)
-      call broadcast_scalar (f_strength, master_task)
-      call broadcast_scalar (f_divu, master_task)
-      call broadcast_scalar (f_shear, master_task)
-      call broadcast_scalar (f_vort, master_task)
-      call broadcast_scalar (f_sig1, master_task)
-      call broadcast_scalar (f_sig2, master_task)
-      call broadcast_scalar (f_sigP, master_task)
-      call broadcast_scalar (f_dvidtt, master_task)
-      call broadcast_scalar (f_dvidtd, master_task)
-      call broadcast_scalar (f_daidtt, master_task)
-      call broadcast_scalar (f_daidtd, master_task)
+      call broadcast_scalar (f_taubx  , master_task)
+      call broadcast_scalar (f_tauby  , master_task)
+      call broadcast_scalar (f_strairxN,master_task)
+      call broadcast_scalar (f_strairyN,master_task)
+      call broadcast_scalar (f_strtltxN,master_task)
+      call broadcast_scalar (f_strtltyN,master_task)
+      call broadcast_scalar (f_strcorxN,master_task)
+      call broadcast_scalar (f_strcoryN,master_task)
+      call broadcast_scalar (f_strocnxN,master_task)
+      call broadcast_scalar (f_strocnyN,master_task)
+      call broadcast_scalar (f_strintxN,master_task)
+      call broadcast_scalar (f_strintyN,master_task)
+      call broadcast_scalar (f_taubxN , master_task)
+      call broadcast_scalar (f_taubyN , master_task)
+      call broadcast_scalar (f_strairxE,master_task)
+      call broadcast_scalar (f_strairyE,master_task)
+      call broadcast_scalar (f_strtltxE,master_task)
+      call broadcast_scalar (f_strtltyE,master_task)
+      call broadcast_scalar (f_strcorxE,master_task)
+      call broadcast_scalar (f_strcoryE,master_task)
+      call broadcast_scalar (f_strocnxE,master_task)
+      call broadcast_scalar (f_strocnyE,master_task)
+      call broadcast_scalar (f_strintxE,master_task)
+      call broadcast_scalar (f_strintyE,master_task)
+      call broadcast_scalar (f_taubxE , master_task)
+      call broadcast_scalar (f_taubyE , master_task)
+      call broadcast_scalar (f_strength,master_task)
+      call broadcast_scalar (f_divu   , master_task)
+      call broadcast_scalar (f_shear  , master_task)
+      call broadcast_scalar (f_vort   , master_task)
+      call broadcast_scalar (f_sig1   , master_task)
+      call broadcast_scalar (f_sig2   , master_task)
+      call broadcast_scalar (f_sigP   , master_task)
+      call broadcast_scalar (f_dvidtt , master_task)
+      call broadcast_scalar (f_dvidtd , master_task)
+      call broadcast_scalar (f_daidtt , master_task)
+      call broadcast_scalar (f_daidtd , master_task)
       call broadcast_scalar (f_dagedtt, master_task)
       call broadcast_scalar (f_dagedtd, master_task)
-      call broadcast_scalar (f_mlt_onset, master_task)
-      call broadcast_scalar (f_frz_onset, master_task)
-      call broadcast_scalar (f_aisnap, master_task)
-      call broadcast_scalar (f_hisnap, master_task)
-      call broadcast_scalar (f_sitimefrac, master_task)
+      call broadcast_scalar (f_mlt_onset,master_task)
+      call broadcast_scalar (f_frz_onset,master_task)
+      call broadcast_scalar (f_aisnap , master_task)
+      call broadcast_scalar (f_hisnap , master_task)
+      call broadcast_scalar (f_sitimefrac,master_task)
       call broadcast_scalar (f_sithick, master_task)
-      call broadcast_scalar (f_siage, master_task)
-      call broadcast_scalar (f_siconc, master_task)
-      call broadcast_scalar (f_sisnconc, master_task)
-      call broadcast_scalar (f_sisnmass, master_task)
-      call broadcast_scalar (f_sivol, master_task)
-      call broadcast_scalar (f_simass, master_task)
-      call broadcast_scalar (f_sisaltmass, master_task)
-      call broadcast_scalar (f_sisnthick, master_task)
-      call broadcast_scalar (f_sitemptop, master_task)
-      call broadcast_scalar (f_sitempsnic, master_task)
-      call broadcast_scalar (f_sitempbot, master_task)
-      call broadcast_scalar (f_siu, master_task)
-      call broadcast_scalar (f_siv, master_task)
+      call broadcast_scalar (f_siage  , master_task)
+      call broadcast_scalar (f_siconc , master_task)
+      call broadcast_scalar (f_sisnconc,master_task)
+      call broadcast_scalar (f_sisnmass,master_task)
+      call broadcast_scalar (f_sivol  , master_task)
+      call broadcast_scalar (f_simass , master_task)
+      call broadcast_scalar (f_sisaltmass,master_task)
+      call broadcast_scalar (f_sisnthick,master_task)
+      call broadcast_scalar (f_sitemptop,master_task)
+      call broadcast_scalar (f_sitempsnic,master_task)
+      call broadcast_scalar (f_sitempbot,master_task)
+      call broadcast_scalar (f_siu    , master_task)
+      call broadcast_scalar (f_siv    , master_task)
       call broadcast_scalar (f_sidmasstranx, master_task)
       call broadcast_scalar (f_sidmasstrany, master_task)
       call broadcast_scalar (f_sistrxdtop, master_task)
@@ -570,10 +570,10 @@
       call broadcast_scalar (f_sistryubot, master_task)
       call broadcast_scalar (f_sicompstren, master_task)
       call broadcast_scalar (f_sispeed, master_task)
-!     call broadcast_scalar (f_sidir, master_task)
-      call broadcast_scalar (f_sisali, master_task)
-      call broadcast_scalar (f_sihc, master_task)
-      call broadcast_scalar (f_sisnhc, master_task)
+!     call broadcast_scalar (f_sidir  , master_task)
+      call broadcast_scalar (f_sisali , master_task)
+      call broadcast_scalar (f_sihc   , master_task)
+      call broadcast_scalar (f_sisnhc , master_task)
       call broadcast_scalar (f_sidconcth, master_task)
       call broadcast_scalar (f_sidconcdyn, master_task)
       call broadcast_scalar (f_sidmassth, master_task)
@@ -600,8 +600,8 @@
       call broadcast_scalar (f_sifllattop, master_task)
       call broadcast_scalar (f_siflcondtop, master_task)
       call broadcast_scalar (f_siflcondbot, master_task)
-      call broadcast_scalar (f_sipr, master_task)
-      call broadcast_scalar (f_sifb, master_task)
+      call broadcast_scalar (f_sipr   , master_task)
+      call broadcast_scalar (f_sifb   , master_task)
       call broadcast_scalar (f_siflsaltbot, master_task)
       call broadcast_scalar (f_siflfwbot, master_task)
       call broadcast_scalar (f_siflfwdrain, master_task)
@@ -622,10 +622,10 @@
       call broadcast_scalar (f_sidivvel, master_task)
       call broadcast_scalar (f_sishearvel, master_task)
 
-      call broadcast_scalar (f_aicen, master_task)
-      call broadcast_scalar (f_vicen, master_task)
-      call broadcast_scalar (f_vsnon, master_task)
-      call broadcast_scalar (f_trsig, master_task)
+      call broadcast_scalar (f_aicen  , master_task)
+      call broadcast_scalar (f_vicen  , master_task)
+      call broadcast_scalar (f_vsnon  , master_task)
+      call broadcast_scalar (f_trsig  , master_task)
       call broadcast_scalar (f_icepresent, master_task)
       call broadcast_scalar (f_fsurf_ai, master_task)
       call broadcast_scalar (f_fcondtop_ai, master_task)
@@ -638,21 +638,21 @@
 
 !      call broadcast_scalar (f_field3dz, master_task)
       call broadcast_scalar (f_keffn_top, master_task)
-      call broadcast_scalar (f_Tinz, master_task)
-      call broadcast_scalar (f_Sinz, master_task)
-      call broadcast_scalar (f_Tsnz, master_task)
+      call broadcast_scalar (f_Tinz   , master_task)
+      call broadcast_scalar (f_Sinz   , master_task)
+      call broadcast_scalar (f_Tsnz   , master_task)
 
-      call broadcast_scalar (f_iage, master_task)
-      call broadcast_scalar (f_FY, master_task)
+      call broadcast_scalar (f_iage   , master_task)
+      call broadcast_scalar (f_FY     , master_task)
 
-      call broadcast_scalar (f_a11, master_task)
-      call broadcast_scalar (f_a12, master_task)
-      call broadcast_scalar (f_e11, master_task)
-      call broadcast_scalar (f_e12, master_task)
-      call broadcast_scalar (f_e22, master_task)
-      call broadcast_scalar (f_s11, master_task)
-      call broadcast_scalar (f_s12, master_task)
-      call broadcast_scalar (f_s22, master_task)
+      call broadcast_scalar (f_a11    , master_task)
+      call broadcast_scalar (f_a12    , master_task)
+      call broadcast_scalar (f_e11    , master_task)
+      call broadcast_scalar (f_e12    , master_task)
+      call broadcast_scalar (f_e22    , master_task)
+      call broadcast_scalar (f_s11    , master_task)
+      call broadcast_scalar (f_s12    , master_task)
+      call broadcast_scalar (f_s22    , master_task)
       call broadcast_scalar (f_yieldstress11, master_task)
       call broadcast_scalar (f_yieldstress12, master_task)
       call broadcast_scalar (f_yieldstress22, master_task)
@@ -673,104 +673,104 @@
 !            ns1, f_example)
 !!!!! end example
 
-         call define_hist_field(n_hi,"hi","m",tstr2D, tcstr, &
-            "grid cell mean ice thickness",                  &
-            "ice volume per unit grid cell area", c1, c0,    &
+         call define_hist_field(n_hi,"hi","m",tstr2D, tcstr,                 &
+            "grid cell mean ice thickness",                                  &
+            "ice volume per unit grid cell area", c1, c0,                    &
             ns1, f_hi)
 
-         call define_hist_field(n_hs,"hs","m",tstr2D, tcstr, &
-             "grid cell mean snow thickness",                &
-             "snow volume per unit grid cell area", c1, c0,  &
+         call define_hist_field(n_hs,"hs","m",tstr2D, tcstr,                 &
+             "grid cell mean snow thickness",                                &
+             "snow volume per unit grid cell area", c1, c0,                  &
              ns1, f_hs)
 
-         call define_hist_field(n_snowfrac,"snowfrac","1",tstr2D, tcstr, &
-             "snow fraction of sea ice",                                 &
-             "none", c1, c0,                                             &
+         call define_hist_field(n_snowfrac,"snowfrac","1",tstr2D, tcstr,     &
+             "snow fraction of sea ice",                                     &
+             "none", c1, c0,                                                 &
              ns1, f_snowfrac)
 
-         call define_hist_field(n_Tsfc,"Tsfc","C",tstr2D, tcstr, &
-             "snow/ice surface temperature",                     &
-             "averaged with Tf if no ice is present", c1, c0,    &
+         call define_hist_field(n_Tsfc,"Tsfc","C",tstr2D, tcstr,             &
+             "snow/ice surface temperature",                                 &
+             "averaged with Tf if no ice is present", c1, c0,                &
              ns1, f_Tsfc)
 
-         call define_hist_field(n_aice,"aice","1",tstr2D, tcstr, &
-             "ice area  (aggregate)",                            &
-             "none", c1, c0,                                     &
+         call define_hist_field(n_aice,"aice","1",tstr2D, tcstr,             &
+             "ice area  (aggregate)",                                        &
+             "none", c1, c0,                                                 &
              ns1, f_aice)
 
-         call define_hist_field(n_aice_init,"aice_init","1",tstr2D, tcstr, &
-             "ice area  (aggregate) initial",                    &
-             "none", c1, c0,                                     &
+         call define_hist_field(n_aice_init,"aice_init","1",tstr2D, tcstr,   &
+             "ice area  (aggregate) initial",                                &
+             "none", c1, c0,                                                 &
              ns1, f_aice_init)
 
-         call define_hist_field(n_uvelE,"uvelE","m/s",estr2D, ecstr, &
-             "ice velocity (x)",                                     &
-             "positive is x direction on E grid", c1, c0,            &
+         call define_hist_field(n_uvelE,"uvelE","m/s",estr2D, ecstr,         &
+             "ice velocity (x)",                                             &
+             "positive is x direction on E grid", c1, c0,                    &
              ns1, f_uvelE)
 
-          call define_hist_field(n_vvelE,"vvelE","m/s",estr2D, ecstr, &
-             "ice velocity (y)",                                      &
-             "positive is y direction on E grid", c1, c0,             &
+          call define_hist_field(n_vvelE,"vvelE","m/s",estr2D, ecstr,        &
+             "ice velocity (y)",                                             &
+             "positive is y direction on E grid", c1, c0,                    &
              ns1, f_vvelE)
 
-         call define_hist_field(n_icespdE,"icespdE","m/s",estr2D, ecstr, &
-             "sea ice speed",                                            &
-             "vector magnitude on E grid", c1, c0,                       &
+         call define_hist_field(n_icespdE,"icespdE","m/s",estr2D, ecstr,     &
+             "sea ice speed",                                                &
+             "vector magnitude on E grid", c1, c0,                           &
              ns1, f_icespdE)
 
-         call define_hist_field(n_icedirE,"icedirE","deg",estr2D, ecstr, &
-             "sea ice direction",                                        &
-             "vector direction - coming from on E grid", c1, c0,         &
+         call define_hist_field(n_icedirE,"icedirE","deg",estr2D, ecstr,     &
+             "sea ice direction",                                            &
+             "vector direction - coming from on E grid", c1, c0,             &
              ns1, f_icedirE)
 
-         call define_hist_field(n_uvelN,"uvelN","m/s",nstr2D, ncstr, &
-             "ice velocity (x)",                                     &
-             "positive is x direction on N grid", c1, c0,            &
+         call define_hist_field(n_uvelN,"uvelN","m/s",nstr2D, ncstr,         &
+             "ice velocity (x)",                                             &
+             "positive is x direction on N grid", c1, c0,                    &
              ns1, f_uvelN)
 
-         call define_hist_field(n_vvelN,"vvelN","m/s",nstr2D, ncstr, &
-             "ice velocity (y)",                                     &
-             "positive is y direction on N grid", c1, c0,            &
+         call define_hist_field(n_vvelN,"vvelN","m/s",nstr2D, ncstr,         &
+             "ice velocity (y)",                                             &
+             "positive is y direction on N grid", c1, c0,                    &
              ns1, f_vvelN)
 
-         call define_hist_field(n_icespdN,"icespdN","m/s",nstr2D, ncstr, &
-             "sea ice speed",                                            &
-             "vector magnitude on N grid", c1, c0,                       &
+         call define_hist_field(n_icespdN,"icespdN","m/s",nstr2D, ncstr,     &
+             "sea ice speed",                                                &
+             "vector magnitude on N grid", c1, c0,                           &
              ns1, f_icespdN)
 
-         call define_hist_field(n_icedirN,"icedirN","deg",nstr2D, ncstr, &
-             "sea ice direction",                                        &
-             "vector direction - coming from on N grid", c1, c0,         &
+         call define_hist_field(n_icedirN,"icedirN","deg",nstr2D, ncstr,     &
+             "sea ice direction",                                            &
+             "vector direction - coming from on N grid", c1, c0,             &
              ns1, f_icedirN)
 
-         call define_hist_field(n_uvel,"uvel","m/s",ustr2D, ucstr, &
-             "ice velocity (x)",                                   &
-             "positive is x direction on U grid", c1, c0,          &
+         call define_hist_field(n_uvel,"uvel","m/s",ustr2D, ucstr,           &
+             "ice velocity (x)",                                             &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_uvel)
 
-         call define_hist_field(n_vvel,"vvel","m/s",ustr2D, ucstr, &
-             "ice velocity (y)",                                   &
-             "positive is y direction on U grid", c1, c0,          &
+         call define_hist_field(n_vvel,"vvel","m/s",ustr2D, ucstr,           &
+             "ice velocity (y)",                                             &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_vvel)
 
-         call define_hist_field(n_icespd,"icespd","m/s",ustr2D, ucstr, &
-             "sea ice speed",                                          &
-             "vector magnitude", c1, c0,                               &
+         call define_hist_field(n_icespd,"icespd","m/s",ustr2D, ucstr,       &
+             "sea ice speed",                                                &
+             "vector magnitude", c1, c0,                                     &
              ns1, f_icespd)
 
-         call define_hist_field(n_icedir,"icedir","deg",ustr2D, ucstr, &
-             "sea ice direction",                                      &
-             "vector direction - coming from", c1, c0,                 &
+         call define_hist_field(n_icedir,"icedir","deg",ustr2D, ucstr,       &
+             "sea ice direction",                                            &
+             "vector direction - coming from", c1, c0,                       &
              ns1, f_icedir)
 
-         call define_hist_field(n_uatm,"uatm","m/s",str2D_gau, cstr_gau, &
-             "atm velocity (x)",                                         &
-             "positive is x direction on U grid", c1, c0,                &
+         call define_hist_field(n_uatm,"uatm","m/s",str2D_gau, cstr_gau,     &
+             "atm velocity (x)",                                             &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_uatm)
 
-         call define_hist_field(n_vatm,"vatm","m/s",str2D_gav, cstr_gav, &
-             "atm velocity (y)",                                         &
-             "positive is y direction on U grid", c1, c0,                &
+         call define_hist_field(n_vatm,"vatm","m/s",str2D_gav, cstr_gav,     &
+             "atm velocity (y)",                                             &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_vatm)
 
          call define_hist_field(n_atmspd,"atmspd","m/s",str2D_gau, cstr_gau, &
@@ -783,64 +783,64 @@
              "vector direction - coming from", c1, c0,                       &
              ns1, f_atmdir)
 
-         call define_hist_field(n_sice,"sice","ppt",tstr2D, tcstr, &
-             "bulk ice salinity",                                  &
-             "none", c1, c0,                                       &
+         call define_hist_field(n_sice,"sice","ppt",tstr2D, tcstr,           &
+             "bulk ice salinity",                                            &
+             "none", c1, c0,                                                 &
              ns1, f_sice)
 
-         call define_hist_field(n_fswup,"fswup","W/m^2",tstr2D, tcstr, &
-             "upward solar flux",                                      &
-             "positive upward", c1, c0,                                &
+         call define_hist_field(n_fswup,"fswup","W/m^2",tstr2D, tcstr,       &
+             "upward solar flux",                                            &
+             "positive upward", c1, c0,                                      &
              ns1, f_fswup)
 
-         call define_hist_field(n_fswdn,"fswdn","W/m^2",tstr2D, tcstr, &
-             "down solar flux",                                        &
-             "positive downward", c1, c0,                              &
+         call define_hist_field(n_fswdn,"fswdn","W/m^2",tstr2D, tcstr,       &
+             "down solar flux",                                              &
+             "positive downward", c1, c0,                                    &
              ns1, f_fswdn)
 
-         call define_hist_field(n_flwdn,"flwdn","W/m^2",tstr2D, tcstr, &
-             "down longwave flux",                                     &
-             "positive downward", c1, c0,                              &
+         call define_hist_field(n_flwdn,"flwdn","W/m^2",tstr2D, tcstr,       &
+             "down longwave flux",                                           &
+             "positive downward", c1, c0,                                    &
              ns1, f_flwdn)
 
-         call define_hist_field(n_snow,"snow","cm/day",tstr2D, tcstr, &
-             "snowfall rate (cpl)",                                   &
-             "none", mps_to_cmpdy/rhofresh, c0,                       &
+         call define_hist_field(n_snow,"snow","cm/day",tstr2D, tcstr,        &
+             "snowfall rate (cpl)",                                          &
+             "none", mps_to_cmpdy/rhofresh, c0,                              &
              ns1, f_snow)
 
-         call define_hist_field(n_snow_ai,"snow_ai","cm/day",tstr2D, tcstr, &
-             "snowfall rate",                                               &
-             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,             &
+         call define_hist_field(n_snow_ai,"snow_ai","cm/day",tstr2D, tcstr,  &
+             "snowfall rate",                                                &
+             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,              &
              ns1, f_snow_ai)
 
-         call define_hist_field(n_rain,"rain","cm/day",tstr2D, tcstr, &
-             "rainfall rate (cpl)",                                   &
-             "none", mps_to_cmpdy/rhofresh, c0,                       &
+         call define_hist_field(n_rain,"rain","cm/day",tstr2D, tcstr,        &
+             "rainfall rate (cpl)",                                          &
+             "none", mps_to_cmpdy/rhofresh, c0,                              &
              ns1, f_rain)
 
-         call define_hist_field(n_rain_ai,"rain_ai","cm/day",tstr2D, tcstr, &
-             "rainfall rate",                                               &
-             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,             &
+         call define_hist_field(n_rain_ai,"rain_ai","cm/day",tstr2D, tcstr,  &
+             "rainfall rate",                                                &
+             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,              &
              ns1, f_rain_ai)
 
-         call define_hist_field(n_sst,"sst","C",tstr2D, tcstr, &
-             "sea surface temperature",                        &
-             "none", c1, c0,                                   &
+         call define_hist_field(n_sst,"sst","C",tstr2D, tcstr,               &
+             "sea surface temperature",                                      &
+             "none", c1, c0,                                                 &
              ns1, f_sst)
 
-         call define_hist_field(n_sss,"sss","ppt",tstr2D, tcstr, &
-             "sea surface salinity",                             &
-             "none", c1, c0,                                     &
+         call define_hist_field(n_sss,"sss","ppt",tstr2D, tcstr,             &
+             "sea surface salinity",                                         &
+             "none", c1, c0,                                                 &
              ns1, f_sss)
 
-         call define_hist_field(n_uocn,"uocn","m/s",str2D_gou, cstr_gou, &
-             "ocean current (x)",                                        &
-             "positive is x direction on U grid", c1, c0,                &
+         call define_hist_field(n_uocn,"uocn","m/s",str2D_gou, cstr_gou,     &
+             "ocean current (x)",                                            &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_uocn)
 
-         call define_hist_field(n_vocn,"vocn","m/s",str2D_gov, cstr_gov, &
-             "ocean current (y)",                                        &
-             "positive is y direction on U grid", c1, c0,                &
+         call define_hist_field(n_vocn,"vocn","m/s",str2D_gov, cstr_gov,     &
+             "ocean current (y)",                                            &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_vocn)
 
          call define_hist_field(n_ocnspd,"ocnspd","m/s",str2D_gou, cstr_gou, &
@@ -853,14 +853,14 @@
              "vector direction - going to", c1, c0,                          &
              ns1, f_ocndir)
 
-         call define_hist_field(n_frzmlt,"frzmlt","W/m^2",tstr2D, tcstr, &
-             "freeze/melt potential",                                    &
-             "if >0, new ice forms; if <0, ice melts", c1, c0,           &
+         call define_hist_field(n_frzmlt,"frzmlt","W/m^2",tstr2D, tcstr,     &
+             "freeze/melt potential",                                        &
+             "if >0, new ice forms; if <0, ice melts", c1, c0,               &
              ns1, f_frzmlt)
 
-         call define_hist_field(n_fswfac,"scale_factor","1",tstr2D, tcstr, &
-             "shortwave scaling factor",                                   &
-             "ratio of netsw new:old", c1, c0,                             &
+         call define_hist_field(n_fswfac,"scale_factor","1",tstr2D, tcstr,   &
+             "shortwave scaling factor",                                     &
+             "ratio of netsw new:old", c1, c0,                               &
              ns1, f_fswfac)
 
          call define_hist_field(n_fswint_ai,"fswint_ai","W/m^2",tstr2D, tcstr, &
@@ -868,9 +868,9 @@
              "does not include surface", c1, c0,                               &
              ns1, f_fswint_ai)
 
-         call define_hist_field(n_fswabs,"fswabs","W/m^2",tstr2D, tcstr, &
-             "snow/ice/ocn absorbed solar flux (cpl)",                   &
-             "positive downward", c1, c0,                                &
+         call define_hist_field(n_fswabs,"fswabs","W/m^2",tstr2D, tcstr,     &
+             "snow/ice/ocn absorbed solar flux (cpl)",                       &
+             "positive downward", c1, c0,                                    &
              ns1, f_fswabs)
 
          call define_hist_field(n_fswabs_ai,"fswabs_ai","W/m^2",tstr2D, tcstr, &
@@ -878,84 +878,84 @@
              "weighted by ice area", c1, c0,                                   &
              ns1, f_fswabs_ai)
 
-         call define_hist_field(n_albsni,"albsni","%",tstr2D, tcstr, &
-             "snow/ice broad band albedo",                           &
-             "averaged for coszen>0, weighted by aice", c100, c0,    &
+         call define_hist_field(n_albsni,"albsni","%",tstr2D, tcstr,         &
+             "snow/ice broad band albedo",                                   &
+             "averaged for coszen>0, weighted by aice", c100, c0,            &
              ns1, f_albsni)
 
-         call define_hist_field(n_alvdr,"alvdr","%",tstr2D, tcstr, &
-             "visible direct albedo",                              &
-             "scaled (divided) by aice", c100, c0,                 &
+         call define_hist_field(n_alvdr,"alvdr","%",tstr2D, tcstr,           &
+             "visible direct albedo",                                        &
+             "scaled (divided) by aice", c100, c0,                           &
              ns1, f_alvdr)
 
-         call define_hist_field(n_alidr,"alidr","%",tstr2D, tcstr, &
-             "near IR direct albedo",                              &
-             "scaled (divided) by aice", c100, c0,                 &
+         call define_hist_field(n_alidr,"alidr","%",tstr2D, tcstr,           &
+             "near IR direct albedo",                                        &
+             "scaled (divided) by aice", c100, c0,                           &
              ns1, f_alidr)
 
-         call define_hist_field(n_alvdf,"alvdf","%",tstr2D, tcstr, &
-             "visible diffuse albedo",                             &
-             "scaled (divided) by aice", c100, c0,                 &
+         call define_hist_field(n_alvdf,"alvdf","%",tstr2D, tcstr,           &
+             "visible diffuse albedo",                                       &
+             "scaled (divided) by aice", c100, c0,                           &
              ns1, f_alvdf)
 
-         call define_hist_field(n_alidf,"alidf","%",tstr2D, tcstr, &
-             "near IR diffuse albedo",                             &
-             "scaled (divided) by aice", c100, c0,                 &
+         call define_hist_field(n_alidf,"alidf","%",tstr2D, tcstr,           &
+             "near IR diffuse albedo",                                       &
+             "scaled (divided) by aice", c100, c0,                           &
              ns1, f_alidf)
 
-         call define_hist_field(n_alvdr_ai,"alvdr_ai","%",tstr2D, tcstr, &
-             "visible direct albedo",                                    &
-             " ", c100, c0,                                              &
+         call define_hist_field(n_alvdr_ai,"alvdr_ai","%",tstr2D, tcstr,     &
+             "visible direct albedo",                                        &
+             " ", c100, c0,                                                  &
              ns1, f_alvdr_ai)
 
-         call define_hist_field(n_alidr_ai,"alidr_ai","%",tstr2D, tcstr, &
-             "near IR direct albedo",                                    &
-             " ", c100, c0,                                              &
+         call define_hist_field(n_alidr_ai,"alidr_ai","%",tstr2D, tcstr,     &
+             "near IR direct albedo",                                        &
+             " ", c100, c0,                                                  &
              ns1, f_alidr_ai)
 
-         call define_hist_field(n_alvdf_ai,"alvdf_ai","%",tstr2D, tcstr, &
-             "visible diffuse albedo",                                   &
-             " ", c100, c0,                                              &
+         call define_hist_field(n_alvdf_ai,"alvdf_ai","%",tstr2D, tcstr,     &
+             "visible diffuse albedo",                                       &
+             " ", c100, c0,                                                  &
              ns1, f_alvdf_ai)
 
-         call define_hist_field(n_alidf_ai,"alidf_ai","%",tstr2D, tcstr, &
-             "near IR diffuse albedo",                                   &
-             " ", c100, c0,                                              &
+         call define_hist_field(n_alidf_ai,"alidf_ai","%",tstr2D, tcstr,     &
+             "near IR diffuse albedo",                                       &
+             " ", c100, c0,                                                  &
              ns1, f_alidf_ai)
 
-         call define_hist_field(n_albice,"albice","%",tstr2D, tcstr, &
-             "bare ice albedo",                                      &
-             "averaged for coszen>0, weighted by aice", c100, c0,    &
+         call define_hist_field(n_albice,"albice","%",tstr2D, tcstr,         &
+             "bare ice albedo",                                              &
+             "averaged for coszen>0, weighted by aice", c100, c0,            &
              ns1, f_albice)
 
-         call define_hist_field(n_albsno,"albsno","%",tstr2D, tcstr, &
-             "snow albedo",                                          &
-             "averaged for coszen>0, weighted by aice", c100, c0,    &
+         call define_hist_field(n_albsno,"albsno","%",tstr2D, tcstr,         &
+             "snow albedo",                                                  &
+             "averaged for coszen>0, weighted by aice", c100, c0,            &
              ns1, f_albsno)
 
-         call define_hist_field(n_albpnd,"albpnd","%",tstr2D, tcstr, &
-             "melt pond albedo",                                     &
-             "averaged for coszen>0, weighted by aice", c100, c0,    &
+         call define_hist_field(n_albpnd,"albpnd","%",tstr2D, tcstr,         &
+             "melt pond albedo",                                             &
+             "averaged for coszen>0, weighted by aice", c100, c0,            &
              ns1, f_albpnd)
 
-         call define_hist_field(n_coszen,"coszen","radian",tstr2D, tcstr, &
-             "cosine of the zenith angle",                                &
-             "negative below horizon", c1, c0,                            &
+         call define_hist_field(n_coszen,"coszen","radian",tstr2D, tcstr,    &
+             "cosine of the zenith angle",                                   &
+             "negative below horizon", c1, c0,                               &
              ns1, f_coszen)
 
-         call define_hist_field(n_flat,"flat","W/m^2",tstr2D, tcstr, &
-             "latent heat flux (cpl)",                               &
-             "positive downward", c1, c0,                            &
+         call define_hist_field(n_flat,"flat","W/m^2",tstr2D, tcstr,         &
+             "latent heat flux (cpl)",                                       &
+             "positive downward", c1, c0,                                    &
              ns1, f_flat)
 
-         call define_hist_field(n_flat_ai,"flat_ai","W/m^2",tstr2D, tcstr, &
-             "latent heat flux",                                           &
-             "weighted by ice area", c1, c0,                               &
+         call define_hist_field(n_flat_ai,"flat_ai","W/m^2",tstr2D, tcstr,   &
+             "latent heat flux",                                             &
+             "weighted by ice area", c1, c0,                                 &
              ns1, f_flat_ai)
 
-         call define_hist_field(n_fsens,"fsens","W/m^2",tstr2D, tcstr, &
-             "sensible heat flux (cpl)",                               &
-             "positive downward", c1, c0,                              &
+         call define_hist_field(n_fsens,"fsens","W/m^2",tstr2D, tcstr,       &
+             "sensible heat flux (cpl)",                                     &
+             "positive downward", c1, c0,                                    &
              ns1, f_fsens)
 
          call define_hist_field(n_fsens_ai,"fsens_ai","W/m^2",tstr2D, tcstr, &
@@ -963,9 +963,9 @@
              "weighted by ice area", c1, c0,                                 &
              ns1, f_fsens_ai)
 
-         call define_hist_field(n_flwup,"flwup","W/m^2",tstr2D, tcstr, &
-             "upward longwave flux (cpl)",                             &
-             "positive downward", c1, c0,                              &
+         call define_hist_field(n_flwup,"flwup","W/m^2",tstr2D, tcstr,       &
+             "upward longwave flux (cpl)",                                   &
+             "positive downward", c1, c0,                                    &
              ns1, f_flwup)
 
          call define_hist_field(n_flwup_ai,"flwup_ai","W/m^2",tstr2D, tcstr, &
@@ -973,75 +973,75 @@
              "weighted by ice area", c1, c0,                                 &
              ns1, f_flwup_ai)
 
-         call define_hist_field(n_evap,"evap","cm/day",tstr2D, tcstr, &
-             "evaporative water flux (cpl)",                          &
-             "none", mps_to_cmpdy/rhofresh, c0,                       &
+         call define_hist_field(n_evap,"evap","cm/day",tstr2D, tcstr,        &
+             "evaporative water flux (cpl)",                                 &
+             "none", mps_to_cmpdy/rhofresh, c0,                              &
              ns1, f_evap)
 
-         call define_hist_field(n_evap_ai,"evap_ai","cm/day",tstr2D, tcstr, &
-             "evaporative water flux",                                      &
-             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,             &
+         call define_hist_field(n_evap_ai,"evap_ai","cm/day",tstr2D, tcstr,  &
+             "evaporative water flux",                                       &
+             "weighted by ice area", mps_to_cmpdy/rhofresh, c0,              &
              ns1, f_evap_ai)
 
-         call define_hist_field(n_Tair,"Tair","C",tstr2D, tcstr, &
-             "air temperature",                                  &
-             "none", c1, -Tffresh,                               &
+         call define_hist_field(n_Tair,"Tair","C",tstr2D, tcstr,             &
+             "air temperature",                                              &
+             "none", c1, -Tffresh,                                           &
              ns1, f_Tair)
 
-         call define_hist_field(n_Tref,"Tref","C",tstr2D, tcstr, &
-             "2m reference temperature",                         &
-             "none", c1, -Tffresh,                               &
+         call define_hist_field(n_Tref,"Tref","C",tstr2D, tcstr,             &
+             "2m reference temperature",                                     &
+             "none", c1, -Tffresh,                                           &
              ns1, f_Tref)
 
-         call define_hist_field(n_Qref,"Qref","g/kg",tstr2D, tcstr, &
-             "2m reference specific humidity",                      &
-             "none", kg_to_g, c0,                                   &
+         call define_hist_field(n_Qref,"Qref","g/kg",tstr2D, tcstr,          &
+             "2m reference specific humidity",                               &
+             "none", kg_to_g, c0,                                            &
              ns1, f_Qref)
 
-         call define_hist_field(n_congel,"congel","cm/day",tstr2D, tcstr, &
-             "congelation ice growth",                                    &
-             "none", mps_to_cmpdy/dt, c0,                                 &
+         call define_hist_field(n_congel,"congel","cm/day",tstr2D, tcstr,    &
+             "congelation ice growth",                                       &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_congel)
 
-         call define_hist_field(n_frazil,"frazil","cm/day",tstr2D, tcstr, &
-             "frazil ice growth",                                         &
-             "none", mps_to_cmpdy/dt, c0,                                 &
+         call define_hist_field(n_frazil,"frazil","cm/day",tstr2D, tcstr,    &
+             "frazil ice growth",                                            &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_frazil)
 
-         call define_hist_field(n_snoice,"snoice","cm/day",tstr2D, tcstr, &
-             "snow-ice formation",                                        &
-             "none", mps_to_cmpdy/dt, c0,                                 &
+         call define_hist_field(n_snoice,"snoice","cm/day",tstr2D, tcstr,    &
+             "snow-ice formation",                                           &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_snoice)
 
-         call define_hist_field(n_dsnow,"dsnow","cm/day",tstr2D, tcstr, &
-             "snow formation",                                          &
-             "none", mps_to_cmpdy/dt, c0,                               &
+         call define_hist_field(n_dsnow,"dsnow","cm/day",tstr2D, tcstr,      &
+             "snow formation",                                               &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_dsnow)
 
-         call define_hist_field(n_meltt,"meltt","cm/day",tstr2D, tcstr, &
-             "top ice melt",                                            &
-             "none", mps_to_cmpdy/dt, c0,                               &
+         call define_hist_field(n_meltt,"meltt","cm/day",tstr2D, tcstr,      &
+             "top ice melt",                                                 &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_meltt)
 
-         call define_hist_field(n_melts,"melts","cm/day",tstr2D, tcstr, &
-             "top snow melt",                                           &
-             "none", mps_to_cmpdy/dt, c0,                               &
+         call define_hist_field(n_melts,"melts","cm/day",tstr2D, tcstr,      &
+             "top snow melt",                                                &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_melts)
 
-         call define_hist_field(n_meltb,"meltb","cm/day",tstr2D, tcstr, &
-             "basal ice melt",                                          &
-             "none", mps_to_cmpdy/dt, c0,                               &
+         call define_hist_field(n_meltb,"meltb","cm/day",tstr2D, tcstr,      &
+             "basal ice melt",                                               &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_meltb)
 
-         call define_hist_field(n_meltl,"meltl","cm/day",tstr2D, tcstr, &
-             "lateral ice melt",                                        &
-             "none", mps_to_cmpdy/dt, c0,                               &
+         call define_hist_field(n_meltl,"meltl","cm/day",tstr2D, tcstr,      &
+             "lateral ice melt",                                             &
+             "none", mps_to_cmpdy/dt, c0,                                    &
              ns1, f_meltl)
 
-         call define_hist_field(n_fresh,"fresh","cm/day",tstr2D, tcstr,   &
-             "freshwtr flx ice to ocn (cpl)",                             &
-             "if positive, ocean gains fresh water",                      &
-             mps_to_cmpdy/rhofresh, c0,                                   &
+         call define_hist_field(n_fresh,"fresh","cm/day",tstr2D, tcstr,      &
+             "freshwtr flx ice to ocn (cpl)",                                &
+             "if positive, ocean gains fresh water",                         &
+             mps_to_cmpdy/rhofresh, c0,                                      &
              ns1, f_fresh)
 
          call define_hist_field(n_fresh_ai,"fresh_ai","cm/day",tstr2D, tcstr, &
@@ -1049,9 +1049,9 @@
              "weighted by ice area", mps_to_cmpdy/rhofresh, c0,               &
              ns1, f_fresh_ai)
 
-         call define_hist_field(n_fsalt,"fsalt","kg/m^2/s",tstr2D, tcstr, &
-             "salt flux ice to ocn (cpl)",                                &
-             "if positive, ocean gains salt", c1, c0,                     &
+         call define_hist_field(n_fsalt,"fsalt","kg/m^2/s",tstr2D, tcstr,    &
+             "salt flux ice to ocn (cpl)",                                   &
+             "if positive, ocean gains salt", c1, c0,                        &
              ns1, f_fsalt)
 
          call define_hist_field(n_fsalt_ai,"fsalt_ai","kg/m^2/s",tstr2D, tcstr, &
@@ -1059,14 +1059,14 @@
              "weighted by ice area", c1, c0,                                    &
              ns1, f_fsalt_ai)
 
-         call define_hist_field(n_fbot,"fbot","W/m^2",tstr2D, tcstr, &
-             "heat flux ice to ocean (fbot)",                        &
-             "if positive, ocean gains heat", c1, c0,                &
+         call define_hist_field(n_fbot,"fbot","W/m^2",tstr2D, tcstr,         &
+             "heat flux ice to ocean (fbot)",                                &
+             "if positive, ocean gains heat", c1, c0,                        &
              ns1, f_fbot)
 
-         call define_hist_field(n_fhocn,"fhocn","W/m^2",tstr2D, tcstr, &
-             "heat flux ice to ocn (cpl)",                             &
-             "if positive, ocean gains heat", c1, c0,                  &
+         call define_hist_field(n_fhocn,"fhocn","W/m^2",tstr2D, tcstr,       &
+             "heat flux ice to ocn (cpl)",                                   &
+             "if positive, ocean gains heat", c1, c0,                        &
              ns1, f_fhocn)
 
          call define_hist_field(n_fhocn_ai,"fhocn_ai","W/m^2",tstr2D, tcstr, &
@@ -1074,9 +1074,9 @@
              "weighted by ice area", c1, c0,                                 &
              ns1, f_fhocn_ai)
 
-         call define_hist_field(n_fswthru,"fswthru","W/m^2",tstr2D, tcstr, &
-             "SW thru ice to ocean (cpl)",                                 &
-             "if positive, ocean gains heat", c1, c0,                      &
+         call define_hist_field(n_fswthru,"fswthru","W/m^2",tstr2D, tcstr,   &
+             "SW thru ice to ocean (cpl)",                                   &
+             "if positive, ocean gains heat", c1, c0,                        &
              ns1, f_fswthru)
 
          call define_hist_field(n_fswthru_ai,"fswthru_ai","W/m^2",tstr2D, tcstr,&
@@ -1084,64 +1084,64 @@
              "weighted by ice area", c1, c0,                                    &
              ns1, f_fswthru_ai)
 
-         call define_hist_field(n_strairx,"strairx","N/m^2",ustr2D, ucstr, &
-             "atm/ice stress (x)",                                         &
-             "positive is x direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strairx,"strairx","N/m^2",ustr2D, ucstr,   &
+             "atm/ice stress (x)",                                           &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_strairx)
 
-         call define_hist_field(n_strairy,"strairy","N/m^2",ustr2D, ucstr, &
-             "atm/ice stress (y)",                                         &
-             "positive is y direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strairy,"strairy","N/m^2",ustr2D, ucstr,   &
+             "atm/ice stress (y)",                                           &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_strairy)
 
-         call define_hist_field(n_strtltx,"strtltx","N/m^2",ustr2D, ucstr, &
-             "sea sfc tilt stress (x)",                                    &
-             "none", c1, c0,                                               &
+         call define_hist_field(n_strtltx,"strtltx","N/m^2",ustr2D, ucstr,   &
+             "sea sfc tilt stress (x)",                                      &
+             "none", c1, c0,                                                 &
              ns1, f_strtltx)
 
-         call define_hist_field(n_strtlty,"strtlty","N/m^2",ustr2D, ucstr, &
-             "sea sfc tilt stress (y)",                                    &
-             "none", c1, c0,                                               &
+         call define_hist_field(n_strtlty,"strtlty","N/m^2",ustr2D, ucstr,   &
+             "sea sfc tilt stress (y)",                                      &
+             "none", c1, c0,                                                 &
              ns1, f_strtlty)
 
-         call define_hist_field(n_strcorx,"strcorx","N/m^2",ustr2D, ucstr, &
-             "coriolis stress (x)",                                        &
-             "positive is x direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strcorx,"strcorx","N/m^2",ustr2D, ucstr,   &
+             "coriolis stress (x)",                                          &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_strcorx)
 
-         call define_hist_field(n_strcory,"strcory","N/m^2",ustr2D, ucstr, &
-             "coriolis stress (y)",                                        &
-             "positive is y direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strcory,"strcory","N/m^2",ustr2D, ucstr,   &
+             "coriolis stress (y)",                                          &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_strcory)
 
-         call define_hist_field(n_strocnx,"strocnx","N/m^2",ustr2D, ucstr, &
-             "ocean/ice stress (x)",                                       &
-             "positive is x direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strocnx,"strocnx","N/m^2",ustr2D, ucstr,   &
+             "ocean/ice stress (x)",                                         &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_strocnx)
 
-         call define_hist_field(n_strocny,"strocny","N/m^2",ustr2D, ucstr, &
-             "ocean/ice stress (y)",                                       &
-             "positive is y direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strocny,"strocny","N/m^2",ustr2D, ucstr,   &
+             "ocean/ice stress (y)",                                         &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_strocny)
 
-         call define_hist_field(n_strintx,"strintx","N/m^2",ustr2D, ucstr, &
-             "internal ice stress (x)",                                    &
-             "positive is x direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strintx,"strintx","N/m^2",ustr2D, ucstr,   &
+             "internal ice stress (x)",                                      &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_strintx)
 
-         call define_hist_field(n_strinty,"strinty","N/m^2",ustr2D, ucstr, &
-             "internal ice stress (y)",                                    &
-             "positive is y direction on U grid", c1, c0,                  &
+         call define_hist_field(n_strinty,"strinty","N/m^2",ustr2D, ucstr,   &
+             "internal ice stress (y)",                                      &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_strinty)
 
-         call define_hist_field(n_taubx,"taubx","N/m^2",ustr2D, ucstr,  &
-             "seabed (basal) stress (x)",                               &
-             "positive is x direction on U grid", c1, c0,               &
+         call define_hist_field(n_taubx,"taubx","N/m^2",ustr2D, ucstr,       &
+             "seabed (basal) stress (x)",                                    &
+             "positive is x direction on U grid", c1, c0,                    &
              ns1, f_taubx)
 
-         call define_hist_field(n_tauby,"tauby","N/m^2",ustr2D, ucstr,  &
-             "seabed (basal) stress (y)",                               &
-             "positive is y direction on U grid", c1, c0,               &
+         call define_hist_field(n_tauby,"tauby","N/m^2",ustr2D, ucstr,       &
+             "seabed (basal) stress (y)",                                    &
+             "positive is y direction on U grid", c1, c0,                    &
              ns1, f_tauby)
 
          call define_hist_field(n_strairxN,"strairxN","N/m^2",nstr2D, ncstr, &
@@ -1244,44 +1244,44 @@
              "positive is y direction on E grid", c1, c0,                    &
              ns1, f_strintyE)
 
-         call define_hist_field(n_taubxN,"taubxN","N/m^2",nstr2D, ncstr, &
-             "seabed (basal) stress (x)",                                &
-             "positive is x direction on N grid", c1, c0,                &
+         call define_hist_field(n_taubxN,"taubxN","N/m^2",nstr2D, ncstr,     &
+             "seabed (basal) stress (x)",                                    &
+             "positive is x direction on N grid", c1, c0,                    &
              ns1, f_taubxN)
 
-         call define_hist_field(n_taubyN,"taubyN","N/m^2",nstr2D, ncstr, &
-             "seabed (basal) stress (y)",                                &
-             "positive is y direction on N grid", c1, c0,                &
+         call define_hist_field(n_taubyN,"taubyN","N/m^2",nstr2D, ncstr,     &
+             "seabed (basal) stress (y)",                                    &
+             "positive is y direction on N grid", c1, c0,                    &
              ns1, f_taubyN)
 
-         call define_hist_field(n_taubxE,"taubxE","N/m^2",estr2D, ecstr, &
-             "seabed (basal) stress (x)",                                &
-             "positive is x direction on E grid", c1, c0,                &
+         call define_hist_field(n_taubxE,"taubxE","N/m^2",estr2D, ecstr,     &
+             "seabed (basal) stress (x)",                                    &
+             "positive is x direction on E grid", c1, c0,                    &
              ns1, f_taubxE)
 
-         call define_hist_field(n_taubyE,"taubyE","N/m^2",estr2D, ecstr, &
-             "seabed (basal) stress (y)",                                &
-             "positive is y direction on E grid", c1, c0,                &
+         call define_hist_field(n_taubyE,"taubyE","N/m^2",estr2D, ecstr,     &
+             "seabed (basal) stress (y)",                                    &
+             "positive is y direction on E grid", c1, c0,                    &
              ns1, f_taubyE)
 
-         call define_hist_field(n_strength,"strength","N/m",tstr2D, tcstr, &
-             "compressive ice strength",                                   &
-             "none", c1, c0,                                               &
+         call define_hist_field(n_strength,"strength","N/m",tstr2D, tcstr,   &
+             "compressive ice strength",                                     &
+             "none", c1, c0,                                                 &
              ns1, f_strength)
 
-         call define_hist_field(n_divu,"divu","%/day",tstr2D, tcstr, &
-             "strain rate (divergence)",                             &
-             "divu is instantaneous, on T grid", secday*c100, c0,    &
+         call define_hist_field(n_divu,"divu","%/day",tstr2D, tcstr,         &
+             "strain rate (divergence)",                                     &
+             "divu is instantaneous, on T grid", secday*c100, c0,            &
              ns1, f_divu)
 
-         call define_hist_field(n_shear,"shear","%/day",tstr2D, tcstr, &
-             "strain rate (shear)",                                    &
-             "shear is instantaneous, on T grid", secday*c100, c0,     &
+         call define_hist_field(n_shear,"shear","%/day",tstr2D, tcstr,       &
+             "strain rate (shear)",                                          &
+             "shear is instantaneous, on T grid", secday*c100, c0,           &
              ns1, f_shear)
 
-         call define_hist_field(n_vort,"vort","%/day",tstr2D, tcstr, &
-             "strain rate (vorticity)",                              &
-             "vort is instantaneous, on T grid", secday*c100, c0,    &
+         call define_hist_field(n_vort,"vort","%/day",tstr2D, tcstr,         &
+             "strain rate (vorticity)",                                      &
+             "vort is instantaneous, on T grid", secday*c100, c0,            &
              ns1, f_vort)
 
          select case (grid_ice)
@@ -1295,39 +1295,39 @@
             gridstr   = trim(tcstr)
          end select
 
-         call define_hist_field(n_sig1,"sig1","1",gridstr2d, gridstr, &
-             "norm. principal stress 1",                              &
-             "sig1 is instantaneous" // trim(description), c1, c0,    &
+         call define_hist_field(n_sig1,"sig1","1",gridstr2d, gridstr,        &
+             "norm. principal stress 1",                                     &
+             "sig1 is instantaneous" // trim(description), c1, c0,           &
              ns1, f_sig1)
 
-         call define_hist_field(n_sig2,"sig2","1",gridstr2d, gridstr, &
-             "norm. principal stress 2",                              &
-             "sig2 is instantaneous" // trim(description), c1, c0,    &
+         call define_hist_field(n_sig2,"sig2","1",gridstr2d, gridstr,        &
+             "norm. principal stress 2",                                     &
+             "sig2 is instantaneous" // trim(description), c1, c0,           &
              ns1, f_sig2)
 
-         call define_hist_field(n_sigP,"sigP","N/m",gridstr2d, gridstr, &
-             "ice pressure",                                            &
-             "sigP is instantaneous" // trim(description), c1, c0,      &
+         call define_hist_field(n_sigP,"sigP","N/m",gridstr2d, gridstr,      &
+             "ice pressure",                                                 &
+             "sigP is instantaneous" // trim(description), c1, c0,           &
              ns1, f_sigP)
 
-         call define_hist_field(n_dvidtt,"dvidtt","cm/day",tstr2D, tcstr, &
-             "volume tendency thermo",                                    &
-             "none", mps_to_cmpdy, c0,                                    &
+         call define_hist_field(n_dvidtt,"dvidtt","cm/day",tstr2D, tcstr,    &
+             "volume tendency thermo",                                       &
+             "none", mps_to_cmpdy, c0,                                       &
              ns1, f_dvidtt)
 
-         call define_hist_field(n_dvidtd,"dvidtd","cm/day",tstr2D, tcstr, &
-             "volume tendency dynamics",                                  &
-             "none", mps_to_cmpdy, c0,                                    &
+         call define_hist_field(n_dvidtd,"dvidtd","cm/day",tstr2D, tcstr,    &
+             "volume tendency dynamics",                                     &
+             "none", mps_to_cmpdy, c0,                                       &
              ns1, f_dvidtd)
 
-         call define_hist_field(n_daidtt,"daidtt","%/day",tstr2D, tcstr, &
-             "area tendency thermo",                                     &
-             "none", secday*c100, c0,                                    &
+         call define_hist_field(n_daidtt,"daidtt","%/day",tstr2D, tcstr,     &
+             "area tendency thermo",                                         &
+             "none", secday*c100, c0,                                        &
              ns1, f_daidtt)
 
-         call define_hist_field(n_daidtd,"daidtd","%/day",tstr2D, tcstr, &
-             "area tendency dynamics",                                   &
-             "none", secday*c100, c0,                                    &
+         call define_hist_field(n_daidtd,"daidtd","%/day",tstr2D, tcstr,     &
+             "area tendency dynamics",                                       &
+             "none", secday*c100, c0,                                        &
              ns1, f_daidtd)
 
          call define_hist_field(n_dagedtt,"dagedtt","day/day",tstr2D, tcstr, &
@@ -1340,34 +1340,34 @@
              "excludes time step increment", c1, c0,                         &
              ns1, f_dagedtd)
 
-         call define_hist_field(n_mlt_onset,"mlt_onset","day of year", &
-             tstr2D, tcstr,"melt onset date",                          &
-             "midyear restart gives erroneous dates", c1, c0,          &
+         call define_hist_field(n_mlt_onset,"mlt_onset","day of year",       &
+             tstr2D, tcstr,"melt onset date",                                &
+             "midyear restart gives erroneous dates", c1, c0,                &
              ns1, f_mlt_onset)
 
-         call define_hist_field(n_frz_onset,"frz_onset","day of year", &
-             tstr2D, tcstr,"freeze onset date",                        &
-             "midyear restart gives erroneous dates", c1, c0,          &
+         call define_hist_field(n_frz_onset,"frz_onset","day of year",       &
+             tstr2D, tcstr,"freeze onset date",                              &
+             "midyear restart gives erroneous dates", c1, c0,                &
              ns1, f_frz_onset)
 
-         call define_hist_field(n_hisnap,"hisnap","m",tstr2D, tcstr, &
-             "ice volume snapshot",                                  &
-             "none", c1, c0,                                         &
+         call define_hist_field(n_hisnap,"hisnap","m",tstr2D, tcstr,         &
+             "ice volume snapshot",                                          &
+             "none", c1, c0,                                                 &
              ns1, f_hisnap)
 
-         call define_hist_field(n_aisnap,"aisnap","1",tstr2D, tcstr, &
-             "ice area snapshot",                                    &
-             "none", c1, c0,                                         &
+         call define_hist_field(n_aisnap,"aisnap","1",tstr2D, tcstr,         &
+             "ice area snapshot",                                            &
+             "none", c1, c0,                                                 &
              ns1, f_aisnap)
 
-         call define_hist_field(n_trsig,"trsig","N/m",tstr2D, tcstr, &
-             "internal stress tensor trace",                         &
-             "ice strength approximation", c1, c0,                   &
+         call define_hist_field(n_trsig,"trsig","N/m",tstr2D, tcstr,         &
+             "internal stress tensor trace",                                 &
+             "ice strength approximation", c1, c0,                           &
              ns1, f_trsig)
 
-         call define_hist_field(n_icepresent,"ice_present","1",tstr2D, tcstr, &
-             "fraction of time-avg interval that ice is present",             &
-             "ice extent flag", c1, c0,                                       &
+         call define_hist_field(n_icepresent,"ice_present","1",tstr2D, tcstr,&
+             "fraction of time-avg interval that ice is present",            &
+             "ice extent flag", c1, c0,                                      &
              ns1, f_icepresent)
 
          call define_hist_field(n_fsurf_ai,"fsurf_ai","W/m^2",tstr2D, tcstr,      &
@@ -1376,9 +1376,9 @@
              c1, c0, &
              ns1, f_fsurf_ai)
 
-         call define_hist_field(n_fcondtop_ai,"fcondtop_ai","W/m^2", &
-             tstr2D, tcstr,"top surface conductive heat flux",       &
-             "positive downward, weighted by ice area", c1, c0,      &
+         call define_hist_field(n_fcondtop_ai,"fcondtop_ai","W/m^2",         &
+             tstr2D, tcstr,"top surface conductive heat flux",               &
+             "positive downward, weighted by ice area", c1, c0,              &
              ns1, f_fcondtop_ai)
 
          call define_hist_field(n_fmeltt_ai,"fmeltt_ai","W/m^2",tstr2D, tcstr, &
@@ -1386,44 +1386,44 @@
              "always >= 0, weighted by ice area", c1, c0,                      &
              ns1, f_fmeltt_ai)
 
-         call define_hist_field(n_a11,"a11"," ",tstr2D, tcstr, &
-            "a11: component a11 of the structure tensor",      &
-            "none", c1, c0,                                    &
+         call define_hist_field(n_a11,"a11"," ",tstr2D, tcstr,               &
+            "a11: component a11 of the structure tensor",                    &
+            "none", c1, c0,                                                  &
             ns1, f_a11)
 
-         call define_hist_field(n_a12,"a12"," ",tstr2D, tcstr, &
-            "a12: component a12 of the structure tensor",      &
-            "none", c1, c0,                                    &
+         call define_hist_field(n_a12,"a12"," ",tstr2D, tcstr,               &
+            "a12: component a12 of the structure tensor",                    &
+            "none", c1, c0,                                                  &
             ns1, f_a12)
 
-         call define_hist_field(n_e11,"e11","1/s",tstr2D, tcstr, &
-            "e11: component e11 of the strain rate tensor",      &
-            "none", c1, c0,                                      &
+         call define_hist_field(n_e11,"e11","1/s",tstr2D, tcstr,             &
+            "e11: component e11 of the strain rate tensor",                  &
+            "none", c1, c0,                                                  &
             ns1, f_e11)
 
-         call define_hist_field(n_e12,"e12","1/s",tstr2D, tcstr, &
-            "e12: component e12 of the strain rate tensor",      &
-            "none", c1, c0,                                      &
+         call define_hist_field(n_e12,"e12","1/s",tstr2D, tcstr,             &
+            "e12: component e12 of the strain rate tensor",                  &
+            "none", c1, c0,                                                  &
             ns1, f_e12)
 
-         call define_hist_field(n_e22,"e22","1/s",tstr2D, tcstr, &
-            "e22: component e22 of the strain rate tensor",      &
-            "none", c1, c0,                                      &
+         call define_hist_field(n_e22,"e22","1/s",tstr2D, tcstr,             &
+            "e22: component e22 of the strain rate tensor",                  &
+            "none", c1, c0,                                                  &
             ns1, f_e22)
 
-         call define_hist_field(n_s11,"s11","kg/s^2",tstr2D, tcstr, &
-            "s11: component s11 of the stress tensor",              &
-            "none", c1, c0,                                         &
+         call define_hist_field(n_s11,"s11","kg/s^2",tstr2D, tcstr,          &
+            "s11: component s11 of the stress tensor",                       &
+            "none", c1, c0,                                                  &
             ns1, f_s11)
 
-         call define_hist_field(n_s12,"s12","kg/s^2",tstr2D, tcstr, &
-            "s12: component s12 of the stress tensor",              &
-            "none", c1, c0,                                         &
+         call define_hist_field(n_s12,"s12","kg/s^2",tstr2D, tcstr,          &
+            "s12: component s12 of the stress tensor",                       &
+            "none", c1, c0,                                                  &
             ns1, f_s12)
 
-         call define_hist_field(n_s22,"s22","kg/s^2",tstr2D, tcstr, &
-            "s22: component s12 of the stress tensor",              &
-            "none", c1, c0,                                         &
+         call define_hist_field(n_s22,"s22","kg/s^2",tstr2D, tcstr,          &
+            "s22: component s12 of the stress tensor",                       &
+            "none", c1, c0,                                                  &
             ns1, f_s22)
 
          call define_hist_field(n_yieldstress11,"yieldstress11","kg/s^2",tstr2D, tcstr, &
@@ -1444,15 +1444,15 @@
       ! Tracers
 
       ! Ice Age
-         call define_hist_field(n_iage,"iage","years",tstr2D, tcstr, &
-             "sea ice age",                                          &
-             "none", c1/(secday*days_per_year), c0,                  &
+         call define_hist_field(n_iage,"iage","years",tstr2D, tcstr,         &
+             "sea ice age",                                                  &
+             "none", c1/(secday*days_per_year), c0,                          &
              ns1, f_iage)
 
       ! First Year Ice Area
-         call define_hist_field(n_FY,"FYarea"," ",tstr2D, tcstr, &
-             "first-year ice area",                              &
-             "weighted by ice area", c1, c0,                     &
+         call define_hist_field(n_FY,"FYarea"," ",tstr2D, tcstr,             &
+             "first-year ice area",                                          &
+             "weighted by ice area", c1, c0,                                 &
               ns1, f_FY)
 
       ! CMIP 2D variables (for "intensive" variables per Notz et al 2016 definition,
@@ -1462,20 +1462,20 @@
       ! aice is at the start of the timestep ('init') or the end of the timestep ('final')
       ! avg_ice_present = 'none' produces a time average including zeroes when ice is not present
 
-         call define_hist_field(n_siage,"siage","s",tstr2D, tcstr,       &
-             "age of sea ice",                                           &
-             "age of sea ice since its formation in open water", c1, c0, &
+         call define_hist_field(n_siage,"siage","s",tstr2D, tcstr,           &
+             "age of sea ice",                                               &
+             "age of sea ice since its formation in open water", c1, c0,     &
              ns1, f_siage, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sicompstren,"sicompstren","N m-1",tstr2D, tcstr, &
-             "compressive sea-ice strength",                                       &
-             "computed strength of the ice pack", c1, c0,                          &
+         call define_hist_field(n_sicompstren,"sicompstren","N m-1",tstr2D, tcstr,                  &
+             "compressive sea-ice strength",                                                        &
+             "computed strength of the ice pack", c1, c0,                                           &
              ns1, f_sicompstren, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sidragbot,"sidragbot","1",tstr2D, tcstr,                      &
-             "ocean drag coefficient",                                                          &
-             "drag coefficient that is used to calculate the oceanic momentum drag on sea ice", &
-             c1, c0,                                                                            &
+         call define_hist_field(n_sidragbot,"sidragbot","1",tstr2D, tcstr,                          &
+             "ocean drag coefficient",                                                              &
+             "drag coefficient that is used to calculate the oceanic momentum drag on sea ice",     &
+             c1, c0,                                                                                &
              ns1, f_sidragbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
          call define_hist_field(n_sidragtop,"sidragtop","1",tstr2D, tcstr,                          &
@@ -1484,135 +1484,135 @@
              c1, c0,                                                                                &
              ns1, f_sidragtop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sifb,"sifb","m",tstr2D, tcstr, &
-             "sea-ice freeboard",                                &
-             "mean height of sea-ice surface above sea level",   &
-             c1, c0,                                             &
+         call define_hist_field(n_sifb,"sifb","m",tstr2D, tcstr,                                    &
+             "sea-ice freeboard",                                                                   &
+             "mean height of sea-ice surface above sea level",                                      &
+             c1, c0,                                                                                &
              ns1, f_sifb, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflcondbot,"siflcondbot","W/m2",tstr2D, tcstr,               &
-             "net conductive heat flux in sea-ice at the base",                                 &
-             "conductive heat flux from the centre of the lowermost vertical sea-ice grid box", &
-             c1, c0,                                                                            &
+         call define_hist_field(n_siflcondbot,"siflcondbot","W/m2",tstr2D, tcstr,                   &
+             "net conductive heat flux in sea-ice at the base",                                     &
+             "conductive heat flux from the centre of the lowermost vertical sea-ice grid box",     &
+             c1, c0,                                                                                &
              ns1, f_siflcondbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflcondtop,"siflcondtop","W/m2",tstr2D, tcstr,               &
-             "net conductive heat flux in sea-ice at the surface",                              &
-             "conductive heat flux from the centre of the uppermost vertical sea-ice grid box", &
-             c1, c0,                                                                            &
+         call define_hist_field(n_siflcondtop,"siflcondtop","W/m2",tstr2D, tcstr,                   &
+             "net conductive heat flux in sea-ice at the surface",                                  &
+             "conductive heat flux from the centre of the uppermost vertical sea-ice grid box",     &
+             c1, c0,                                                                                &
              ns1, f_siflcondtop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflfwbot,"siflfwbot","kg m-2 s-1",tstr2D, tcstr, &
-             "freshwater flux from sea-ice",                                        &
-             "total flux of fresh water between ocean and sea ice", c1, c0,         &
+         call define_hist_field(n_siflfwbot,"siflfwbot","kg m-2 s-1",tstr2D, tcstr,                 &
+             "freshwater flux from sea-ice",                                                        &
+             "total flux of fresh water between ocean and sea ice", c1, c0,                         &
              ns1, f_siflfwbot, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflfwdrain,"siflfwdrain","kg m-2 s-1",tstr2D, tcstr, &
-             "freshwater flux from sea-ice surface",                                    &
-             "total flux of fresh water from sea-ice surface into underlying ocean",    &
-             c1, c0,                                                                    &
+         call define_hist_field(n_siflfwdrain,"siflfwdrain","kg m-2 s-1",tstr2D, tcstr,             &
+             "freshwater flux from sea-ice surface",                                                &
+             "total flux of fresh water from sea-ice surface into underlying ocean",                &
+             c1, c0,                                                                                &
              ns1, f_siflfwdrain, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sifllattop,"sifllattop","W/m2",tstr2D, tcstr, &
-             "net latent heat flux over sea ice",                               &
-             "positive downward", c1, c0,                                       &
+         call define_hist_field(n_sifllattop,"sifllattop","W/m2",tstr2D, tcstr,                     &
+             "net latent heat flux over sea ice",                                                   &
+             "positive downward", c1, c0,                                                           &
              ns1, f_sifllattop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sifllwdtop,"sifllwdtop","W/m2",tstr2D, tcstr,       &
-             "downwelling longwave flux over sea ice",                                &
-             "downwelling longwave flux from the atmosphere to the sea-ice surface ", &
-             c1, c0,                                                                  &
+         call define_hist_field(n_sifllwdtop,"sifllwdtop","W/m2",tstr2D, tcstr,                     &
+             "downwelling longwave flux over sea ice",                                              &
+             "downwelling longwave flux from the atmosphere to the sea-ice surface ",               &
+             c1, c0,                                                                                &
              ns1, f_sifllwdtop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sifllwutop,"sifllwutop","W/m2",tstr2D, tcstr, &
-             "upwelling longwave flux over sea ice",                            &
-             "upward longwave flux from the sea-ice surface to the atmosphere", &
-             c1, c0,                                                            &
+         call define_hist_field(n_sifllwutop,"sifllwutop","W/m2",tstr2D, tcstr,                     &
+             "upwelling longwave flux over sea ice",                                                &
+             "upward longwave flux from the sea-ice surface to the atmosphere",                     &
+             c1, c0,                                                                                &
              ns1, f_sifllwutop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflsaltbot,"siflsaltbot","kg m-2 s-1",tstr2D, tcstr, &
-             "salt flux from sea ice",                                                  &
-             "total flux of salt between ocean and sea ice", c1, c0,                    &
+         call define_hist_field(n_siflsaltbot,"siflsaltbot","kg m-2 s-1",tstr2D, tcstr,             &
+             "salt flux from sea ice",                                                              &
+             "total flux of salt between ocean and sea ice", c1, c0,                                &
              ns1, f_siflsaltbot, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflsensbot,"siflsensbot","W/m2",tstr2D, tcstr, &
-             "net upward sensible heat flux under sea ice",                       &
-             "net sensible heat flux under sea ice from or to the ocean", c1, c0, &
+         call define_hist_field(n_siflsensbot,"siflsensbot","W/m2",tstr2D, tcstr,                   &
+             "net upward sensible heat flux under sea ice",                                         &
+             "net sensible heat flux under sea ice from or to the ocean", c1, c0,                   &
              ns1, f_siflsensbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflsenstop,"siflsenstop","W/m2",tstr2D, tcstr, &
-             "net downward sensible heat flux over sea ice",                      &
-             "positive downward", c1, c0,                                         &
+         call define_hist_field(n_siflsenstop,"siflsenstop","W/m2",tstr2D, tcstr,                   &
+             "net downward sensible heat flux over sea ice",                                        &
+             "positive downward", c1, c0,                                                           &
              ns1, f_siflsenstop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflswdbot,"siflswdbot","W/m2",tstr2D, tcstr, &
-             "downwelling shortwave flux underneath sea ice",                   &
-             "amount of shortwave radiation that penetrates the sea ice",       &
-             c1, c0,                                                            &
+         call define_hist_field(n_siflswdbot,"siflswdbot","W/m2",tstr2D, tcstr,                     &
+             "downwelling shortwave flux underneath sea ice",                                       &
+             "amount of shortwave radiation that penetrates the sea ice",                           &
+             c1, c0,                                                                                &
              ns1, f_siflswdbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflswdtop,"siflswdtop","W/m2",tstr2D, tcstr,       &
-             "downwelling shortwave flux over sea ice",                               &
-             "downwelling shortwave flux from the atmosphere to the sea-ice surface", &
-             c1, c0,                                                                  &
+         call define_hist_field(n_siflswdtop,"siflswdtop","W/m2",tstr2D, tcstr,                     &
+             "downwelling shortwave flux over sea ice",                                             &
+             "downwelling shortwave flux from the atmosphere to the sea-ice surface",               &
+             c1, c0,                                                                                &
              ns1, f_siflswdtop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siflswutop,"siflswutop","W/m2",tstr2D, tcstr,  &
-             "upwelling shortwave flux over sea ice",                            &
-             "upward shortwave flux from the sea-ice surface to the atmosphere", &
-             c1, c0,                                                             &
+         call define_hist_field(n_siflswutop,"siflswutop","W/m2",tstr2D, tcstr,                     &
+             "upwelling shortwave flux over sea ice",                                               &
+             "upward shortwave flux from the sea-ice surface to the atmosphere",                    &
+             c1, c0,                                                                                &
              ns1, f_siflswutop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcecoriolx,"siforcecoriolx","N m-2",tstr2D, tcstr, &
-             "coriolis force term in force balance (x-component)",                       &
-             "x-component of the force on sea ice caused by the Coriolis force",         &
-             c1, c0,                                                                     &
+         call define_hist_field(n_siforcecoriolx,"siforcecoriolx","N m-2",tstr2D, tcstr,            &
+             "coriolis force term in force balance (x-component)",                                  &
+             "x-component of the force on sea ice caused by the Coriolis force",                    &
+             c1, c0,                                                                                &
              ns1, f_siforcecoriolx, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcecorioly,"siforcecorioly","N m-2",tstr2D, tcstr, &
-             "coriolis force term in force balance (y-component)",                       &
-             "y-component of the force on sea ice caused by the Coriolis force",         &
-             c1, c0,                                                                     &
+         call define_hist_field(n_siforcecorioly,"siforcecorioly","N m-2",tstr2D, tcstr,            &
+             "coriolis force term in force balance (y-component)",                                  &
+             "y-component of the force on sea ice caused by the Coriolis force",                    &
+             c1, c0,                                                                                &
              ns1, f_siforcecorioly, avg_ice_present='final', mask_ice_free_points=.true.)
 
          call define_hist_field(n_siforceintstrx,"siforceintstrx","N m-2",tstr2D, tcstr,            &
              "internal stress force term in force balance (x-component)",                           &
              "x-component of the force on sea ice caused by internal stress (divergence of sigma)", &
-             c1, c0,                                                             &
+             c1, c0,                                                                                &
              ns1, f_siforceintstrx, avg_ice_present='final', mask_ice_free_points=.true.)
 
          call define_hist_field(n_siforceintstry,"siforceintstry","N m-2",tstr2D, tcstr,            &
              "internal stress force term in force balance (y-component)",                           &
              "y-component of the force on sea ice caused by internal stress (divergence of sigma)", &
-             c1, c0,                                                             &
+             c1, c0,                                                                                &
              ns1, f_siforceintstry, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcetiltx,"siforcetiltx","N m-2",tstr2D, tcstr, &
-             "sea-surface tilt term in force balance (x-component)",                 &
-             "x-component of the force on sea ice caused by sea-surface tilt",       &
-             c1, c0,                                                                 &
+         call define_hist_field(n_siforcetiltx,"siforcetiltx","N m-2",tstr2D, tcstr,                &
+             "sea-surface tilt term in force balance (x-component)",                                &
+             "x-component of the force on sea ice caused by sea-surface tilt",                      &
+             c1, c0,                                                                                &
              ns1, f_siforcetiltx, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcetilty,"siforcetilty","N m-2",tstr2D, tcstr, &
-             "sea surface tilt term in force balance (y-component)",                 &
-             "y-component of the force on sea ice caused by sea-surface tilt",       &
-             c1, c0,                                                                 &
+         call define_hist_field(n_siforcetilty,"siforcetilty","N m-2",tstr2D, tcstr,                &
+             "sea surface tilt term in force balance (y-component)",                                &
+             "y-component of the force on sea ice caused by sea-surface tilt",                      &
+             c1, c0,                                                                                &
              ns1, f_siforcetilty, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sipr,"sipr","kg m-2 s-1",tstr2D, tcstr, &
-             "rainfall rate over sea ice",                                &
-             "mass of liquid precipitation falling onto sea ice", c1, c0, &
+         call define_hist_field(n_sipr,"sipr","kg m-2 s-1",tstr2D, tcstr,                           &
+             "rainfall rate over sea ice",                                                          &
+             "mass of liquid precipitation falling onto sea ice", c1, c0,                           &
              ns1, f_sipr, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sisali,"sisali","ppt",tstr2D, tcstr, &
-             "sea-ice salinity",                                       &
-             "mean sea-ice salinity of all sea ice in grid cell",      &
-             c1, c0,                                                   &
+         call define_hist_field(n_sisali,"sisali","ppt",tstr2D, tcstr,                              &
+             "sea-ice salinity",                                                                    &
+             "mean sea-ice salinity of all sea ice in grid cell",                                   &
+             c1, c0,                                                                                &
              ns1, f_sisali, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sispeed,"sispeed","m/s",ustr2D, ucstr, &
-             "sea-ice speed",                                            &
-             "speed of ice (i.e. mean absolute velocity)", c1, c0,       &
+         call define_hist_field(n_sispeed,"sispeed","m/s",ustr2D, ucstr,                            &
+             "sea-ice speed",                                                                       &
+             "speed of ice (i.e. mean absolute velocity)", c1, c0,                                  &
              ns1, f_sispeed, avg_ice_present='final', mask_ice_free_points=.true.)
 
 !        sidir is not actually in the CMIP7 table
@@ -1621,41 +1621,41 @@
 !            "vector direction - going to", c1, c0,                   &
 !            ns1, f_sidir)
 
-         call define_hist_field(n_sisnthick,"sisnthick","m",tstr2D, tcstr, &
-             "snow thickness",                                             &
-             "snow volume divided by sea-ice area", c1, c0,                &
+         call define_hist_field(n_sisnthick,"sisnthick","m",tstr2D, tcstr,            &
+             "snow thickness",                                                        &
+             "snow volume divided by sea-ice area", c1, c0,                           &
              ns1, f_sisnthick, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sistrxdtop,"sistrxdtop","N m-2",ustr2D, ucstr, &
-             "x-component of atmospheric stress on sea ice",                     &
-             "x-component of the atmospheric stress on the surface of sea ice",  &
-             c1, c0,                                                             &
+         call define_hist_field(n_sistrxdtop,"sistrxdtop","N m-2",ustr2D, ucstr,      &
+             "x-component of atmospheric stress on sea ice",                          &
+             "x-component of the atmospheric stress on the surface of sea ice",       &
+             c1, c0,                                                                  &
              ns1, f_sistrxdtop, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sistrydtop,"sistrydtop","N m-2",ustr2D, ucstr, &
-             "y-component of atmospheric stress on sea ice",                     &
-             "y-component of the atmospheric stress on the surface of sea ice",  &
-             c1, c0,                                                             &
+         call define_hist_field(n_sistrydtop,"sistrydtop","N m-2",ustr2D, ucstr,      &
+             "y-component of atmospheric stress on sea ice",                          &
+             "y-component of the atmospheric stress on the surface of sea ice",       &
+             c1, c0,                                                                  &
              ns1, f_sistrydtop, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sistrxubot,"sistrxubot","N m-2",ustr2D, ucstr, &
-             "x-component of ocean stress on sea ice",                           &
-             "x-component of the ocean stress on the sea ice bottom ", c1, c0,   &
+         call define_hist_field(n_sistrxubot,"sistrxubot","N m-2",ustr2D, ucstr,      &
+             "x-component of ocean stress on sea ice",                                &
+             "x-component of the ocean stress on the sea ice bottom ", c1, c0,        &
              ns1, f_sistrxubot, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sistryubot,"sistryubot","N m-2",ustr2D, ucstr, &
-             "y-component of ocean stress on sea ice",                           &
-             "y-component of the ocean stress on the sea ice bottom ", c1, c0,   &
+         call define_hist_field(n_sistryubot,"sistryubot","N m-2",ustr2D, ucstr,      &
+             "y-component of ocean stress on sea ice",                                &
+             "y-component of the ocean stress on the sea ice bottom ", c1, c0,        &
              ns1, f_sistryubot, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sitempbot,"sitempbot","K",tstr2D, tcstr, &
-             "temperature at ice-ocean interface",                         &
-             "mean temperature at the base of the sea ice", c1, Tffresh,   &
+         call define_hist_field(n_sitempbot,"sitempbot","K",tstr2D, tcstr,            &
+             "temperature at ice-ocean interface",                                    &
+             "mean temperature at the base of the sea ice", c1, Tffresh,              &
              ns1, f_sitempbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sitempsnic,"sitempsnic","K",tstr2D, tcstr, &
-             "temperature at snow-ice interface",                            &
-             "surface temperature when no snow present", c1, Tffresh,        &
+         call define_hist_field(n_sitempsnic,"sitempsnic","K",tstr2D, tcstr,          &
+             "temperature at snow-ice interface",                                     &
+             "surface temperature when no snow present", c1, Tffresh,                 &
              ns1, f_sitempsnic, avg_ice_present='init', mask_ice_free_points=.true.)
 
          call define_hist_field(n_sitemptop,"sitemptop","K",tstr2D, tcstr,            &
@@ -1664,45 +1664,45 @@
              c1, Tffresh,                                                             &
              ns1, f_sitemptop, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_sithick,"sithick","m",tstr2D, tcstr, &
-             "sea-ice thickness",                                      &
-             "volume divided by sea-ice area", c1, c0,                 &
+         call define_hist_field(n_sithick,"sithick","m",tstr2D, tcstr,                &
+             "sea-ice thickness",                                                     &
+             "volume divided by sea-ice area", c1, c0,                                &
              ns1, f_sithick, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siu,"siu","m/s",ustr2D, ucstr, &
-             "x-component of sea-ice velocity",                  &
-             "on native model grid", c1, c0,                     &
+         call define_hist_field(n_siu,"siu","m/s",ustr2D, ucstr,                      &
+             "x-component of sea-ice velocity",                                       &
+             "on native model grid", c1, c0,                                          &
              ns1, f_siu, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siv,"siv","m/s",ustr2D, ucstr, &
-             "y-component of sea-ice velocity",                  &
-             "on native model grid", c1, c0,                     &
+         call define_hist_field(n_siv,"siv","m/s",ustr2D, ucstr,                      &
+             "y-component of sea-ice velocity",                                       &
+             "on native model grid", c1, c0,                                          &
              ns1, f_siv, avg_ice_present='final', mask_ice_free_points=.true.)
 
          ! CMIP 2D extensive variables
 
-         call define_hist_field(n_siconc,"siconc","%",tstr2D, tcstr,                         &
-             "sea-ice area percentage (ocean grid)",                                         &
-             "percentage of a given grid cell that is covered by sea ice on the ocean grid", &
-             c100, c0,                                                                       &
+         call define_hist_field(n_siconc,"siconc","%",tstr2D, tcstr,                            &
+             "sea-ice area percentage (ocean grid)",                                            &
+             "percentage of a given grid cell that is covered by sea ice on the ocean grid",    &
+             c100, c0,                                                                          &
              ns1, f_siconc, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidconcdyn,"sidconcdyn","1/s",tstr2D, tcstr,                   &
-             "sea-ice area fraction tendency due to dynamics",                                   &
-             "total rate of change in sea-ice area fraction through dynamics-related processes", &
-             c1, c0,                                                                             &
+         call define_hist_field(n_sidconcdyn,"sidconcdyn","1/s",tstr2D, tcstr,                  &
+             "sea-ice area fraction tendency due to dynamics",                                  &
+             "total rate of change in sea-ice area fraction through dynamics-related processes",&
+             c1, c0,                                                                            &
              ns1, f_sidconcdyn, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidconcth,"sidconcth","1/s",tstr2D, tcstr,                  &
-             "sea-ice area fraction tendency due to thermodynamics",                          &
-             "total rate of change in sea-ice area fraction through thermodynamic processes", &
-             c1, c0,                                                                          &
+         call define_hist_field(n_sidconcth,"sidconcth","1/s",tstr2D, tcstr,                    &
+             "sea-ice area fraction tendency due to thermodynamics",                            &
+             "total rate of change in sea-ice area fraction through thermodynamic processes",   &
+             c1, c0,                                                                            &
              ns1, f_sidconcth, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmassdyn,"sidmassdyn","kg m-2 s-1",tstr2D, tcstr,   &
-             "sea-ice mass change from dynamics",                                       &
-             "total rate of change in sea-ice mass through dynamics-related processes", &
-             c1, c0,                                                                    &
+         call define_hist_field(n_sidmassdyn,"sidmassdyn","kg m-2 s-1",tstr2D, tcstr,           &
+             "sea-ice mass change from dynamics",                                               &
+             "total rate of change in sea-ice mass through dynamics-related processes",         &
+             c1, c0,                                                                            &
              ns1, f_sidmassdyn, avg_ice_present='none', mask_ice_free_points=.false.)
 
          call define_hist_field(n_sidmassevapsubl,"sidmassevapsubl","kg m-2 s-1",tstr2D, tcstr, &
@@ -1728,129 +1728,129 @@
              "always positive or zero", c1, c0,                                                   &
              ns1, f_sidmassgrowthwat, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmassmeltbot,"sidmassmeltbot","kg m-2 s-1",tstr2D, tcstr, &
-             "sea-ice mass change through bottom melting",                                    &
-             "rate of change of sea-ice mass through melting/dissolution at the ice bottom",  &
-             c1, c0,                                                                          &
+         call define_hist_field(n_sidmassmeltbot,"sidmassmeltbot","kg m-2 s-1",tstr2D, tcstr,   &
+             "sea-ice mass change through bottom melting",                                      &
+             "rate of change of sea-ice mass through melting/dissolution at the ice bottom",    &
+             c1, c0,                                                                            &
              ns1, f_sidmassmeltbot, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmassmeltlat,"sidmassmeltlat","kg m-2 s-1",tstr2D, tcstr, &
-             "sea-ice mass change through lateral melting",                                   &
-             "rate of change of sea-ice mass through lateral melting/dissolution", c1, c0,    &
+         call define_hist_field(n_sidmassmeltlat,"sidmassmeltlat","kg m-2 s-1",tstr2D, tcstr,   &
+             "sea-ice mass change through lateral melting",                                     &
+             "rate of change of sea-ice mass through lateral melting/dissolution", c1, c0,      &
              ns1, f_sidmassmeltlat, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmassmelttop,"sidmassmelttop","kg m-2 s-1",tstr2D, tcstr, &
-             "sea-ice mass change through surface melting",                                   &
-             "rate of change of sea-ice mass through melting at the ice surface", c1, c0,     &
+         call define_hist_field(n_sidmassmelttop,"sidmassmelttop","kg m-2 s-1",tstr2D, tcstr,   &
+             "sea-ice mass change through surface melting",                                     &
+             "rate of change of sea-ice mass through melting at the ice surface", c1, c0,       &
              ns1, f_sidmassmelttop, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmassth,"sidmassth","kg m-2 s-1",tstr2D, tcstr, &
-             "sea-ice mass change from thermodynamics",                             &
-             "total rate of change in sea-ice mass from thermodynamic processes",   &
-             c1, c0,                                                                &
+         call define_hist_field(n_sidmassth,"sidmassth","kg m-2 s-1",tstr2D, tcstr,             &
+             "sea-ice mass change from thermodynamics",                                         &
+             "total rate of change in sea-ice mass from thermodynamic processes",               &
+             c1, c0,                                                                            &
              ns1, f_sidmassth, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmasstranx,"sidmasstranx","kg/s",ustr2D, ucstr,         &
-             "x-component of sea-ice mass transport",                                       &
-             "x-component of the sea-ice drift-induced transport of snow and sea ice mass", &
-             c1, c0,                                                                        &
+         call define_hist_field(n_sidmasstranx,"sidmasstranx","kg/s",ustr2D, ucstr,             &
+             "x-component of sea-ice mass transport",                                           &
+             "x-component of the sea-ice drift-induced transport of snow and sea ice mass",     &
+             c1, c0,                                                                            &
              ns1, f_sidmasstranx, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmasstrany,"sidmasstrany","kg/s",ustr2D, ucstr,         &
-             "y-component of sea-ice mass transport",                                       &
-             "y-component of the sea-ice drift-induced transport of snow and sea ice mass", &
-             c1, c0,                                                                        &
+         call define_hist_field(n_sidmasstrany,"sidmasstrany","kg/s",ustr2D, ucstr,             &
+             "y-component of sea-ice mass transport",                                           &
+             "y-component of the sea-ice drift-induced transport of snow and sea ice mass",     &
+             c1, c0,                                                                            &
              ns1, f_sidmasstrany, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sihc,"sihc","J m-2",tstr2D, tcstr, &
-             "sea-ice heat content",                                 &
-             "heat content of all ice in grid cell", c1, c0,         &
+         call define_hist_field(n_sihc,"sihc","J m-2",tstr2D, tcstr,                            &
+             "sea-ice heat content",                                                            &
+             "heat content of all ice in grid cell", c1, c0,                                    &
              ns1, f_sihc, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_simass,"simass","kg m-2",tstr2D, tcstr, &
-             "sea-ice mass per area",                                     &
-             "total mass of sea ice", c1, c0,                             &
+         call define_hist_field(n_simass,"simass","kg m-2",tstr2D, tcstr,                       &
+             "sea-ice mass per area",                                                           &
+             "total mass of sea ice", c1, c0,                                                   &
              ns1, f_simass, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisaltmass,"sisaltmass","kg m-2",tstr2D, tcstr, &
-             "mass of salt in sea-ice per area",                                  &
-             "total mass of all salt in sea ice", c1, c0,                         &
+         call define_hist_field(n_sisaltmass,"sisaltmass","kg m-2",tstr2D, tcstr,               &
+             "mass of salt in sea-ice per area",                                                &
+             "total mass of all salt in sea ice", c1, c0,                                       &
              ns1, f_sisaltmass, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisnconc,"sisnconc","%",tstr2D, tcstr,  &
-             "snow area percentage",                                      &
-             "percentage of the sea-ice surface that is covered by snow", &
-             c100, c0,                                                    &
+         call define_hist_field(n_sisnconc,"sisnconc","%",tstr2D, tcstr,                        &
+             "snow area percentage",                                                            &
+             "percentage of the sea-ice surface that is covered by snow",                       &
+             c100, c0,                                                                          &
              ns1, f_sisnconc, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisndmassdyn,"sisndmassdyn","kg m-2 s-1",tstr2D, tcstr, &
-             "snow mass rate of change through advection by sea-ice dynamics",            &
-             "rate of change of snow mass due to sea ice dynamics", c1, c0,               &
+         call define_hist_field(n_sisndmassdyn,"sisndmassdyn","kg m-2 s-1",tstr2D, tcstr,       &
+             "snow mass rate of change through advection by sea-ice dynamics",                  &
+             "rate of change of snow mass due to sea ice dynamics", c1, c0,                     &
              ns1, f_sisndmassdyn, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisndmassmelt,"sisndmassmelt","kg m-2 s-1",tstr2D, tcstr, &
-             "snow mass rate of change through melt",                                       &
-             "always negative or zero", c1, c0,                                             &
+         call define_hist_field(n_sisndmassmelt,"sisndmassmelt","kg m-2 s-1",tstr2D, tcstr,     &
+             "snow mass rate of change through melt",                                           &
+             "always negative or zero", c1, c0,                                                 &
              ns1, f_sisndmassmelt, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisndmasssi,"sisndmasssi","kg m-2 s-1",tstr2D, tcstr, &
-             "snow mass rate of change through snow-to-ice conversion",                 &
-             "always negative or zero", c1, c0,                                         &
+         call define_hist_field(n_sisndmasssi,"sisndmasssi","kg m-2 s-1",tstr2D, tcstr,         &
+             "snow mass rate of change through snow-to-ice conversion",                         &
+             "always negative or zero", c1, c0,                                                 &
              ns1, f_sisndmasssi, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisndmasssnf,"sisndmasssnf","kg m-2 s-1",tstr2D, tcstr,   &
-             "snow mass change through snowfall",                                           &
-             "rate of change of snow mass due to solid precipitation falling onto sea ice", &
-             c1, c0,                                                                        &
+         call define_hist_field(n_sisndmasssnf,"sisndmasssnf","kg m-2 s-1",tstr2D, tcstr,       &
+             "snow mass change through snowfall",                                               &
+             "rate of change of snow mass due to solid precipitation falling onto sea ice",     &
+             c1, c0,                                                                            &
              ns1, f_sisndmasssnf, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisndmasssubl,"sisndmasssubl","kg m-2 s-1",tstr2D, tcstr, &
-             "snow mass rate of change through evaporation or sublimation",                 &
-             "none", c1, c0,                                                                &
+         call define_hist_field(n_sisndmasssubl,"sisndmasssubl","kg m-2 s-1",tstr2D, tcstr,     &
+             "snow mass rate of change through evaporation or sublimation",                     &
+             "none", c1, c0,                                                                    &
              ns1, f_sisndmasssubl, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisnhc,"sisnhc","J m-2",tstr2D, tcstr, &
-             "snow heat content",                                        &
-             "heat content of all snow in grid cell", c1, c0,            &
+         call define_hist_field(n_sisnhc,"sisnhc","J m-2",tstr2D, tcstr,                        &
+             "snow heat content",                                                               &
+             "heat content of all snow in grid cell", c1, c0,                                   &
              ns1, f_sisnhc, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sisnmass,"sisnmass","kg m-2",tstr2D, tcstr, &
-             "snow mass per area",                                            &
-             "total mass of snow on sea ice", c1, c0,                         &
+         call define_hist_field(n_sisnmass,"sisnmass","kg m-2",tstr2D, tcstr,                   &
+             "snow mass per area",                                                              &
+             "total mass of snow on sea ice", c1, c0,                                           &
              ns1, f_sisnmass, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sitimefrac,"sitimefrac","1",tstr2D, tcstr,                 &
-             "fraction of time steps with sea ice",                                          &
-             "averaging period during which sea ice is present (siconc > 0) in a grid cell", &
-             c1, c0,                                                                         &
+         call define_hist_field(n_sitimefrac,"sitimefrac","1",tstr2D, tcstr,                    &
+             "fraction of time steps with sea ice",                                             &
+             "averaging period during which sea ice is present (siconc > 0) in a grid cell",    &
+             c1, c0,                                                                            &
              ns1, f_sitimefrac, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sivol,"sivol","m",tstr2D, tcstr,                       &
-             "sea-ice volume per area",                                                  &
-             "total volume of sea ice divided by grid-cell area (equivalent thickness)", &
-             c1, c0,                                                                     &
+         call define_hist_field(n_sivol,"sivol","m",tstr2D, tcstr,                              &
+             "sea-ice volume per area",                                                         &
+             "total volume of sea ice divided by grid-cell area (equivalent thickness)",        &
+             c1, c0,                                                                            &
              ns1, f_sivol, avg_ice_present='none', mask_ice_free_points=.false.)
 
          ! CMIP 2D instantaneous fields
 
-         call define_hist_field(n_sidivvel,"sidivvel","s-1",ustr2D, ucstr, &
-             "divergence of the sea-ice velocity field",                   &
-             "sidivvel is instantaneous", c1, c0,                          &
+         call define_hist_field(n_sidivvel,"sidivvel","s-1",ustr2D, ucstr,                      &
+             "divergence of the sea-ice velocity field",                                        &
+             "sidivvel is instantaneous", c1, c0,                                               &
              ns1, f_sidivvel, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sishearvel,"sishearvel","s-1",ustr2D, ucstr, &
-             "maximum shear of the sea-ice velocity field",                    &
-             "sishearvel is instantaneous", c1, c0,                            &
+         call define_hist_field(n_sishearvel,"sishearvel","s-1",ustr2D, ucstr,                  &
+             "maximum shear of the sea-ice velocity field",                                     &
+             "sishearvel is instantaneous", c1, c0,                                             &
              ns1, f_sishearvel, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sistressave,"sistressave","N m-1",ustr2D, ucstr, &
-             "average normal stress in sea ice",                                   &
-             "sistressave is instantaneous", c1, c0,                               &
+         call define_hist_field(n_sistressave,"sistressave","N m-1",ustr2D, ucstr,              &
+             "average normal stress in sea ice",                                                &
+             "sistressave is instantaneous", c1, c0,                                            &
              ns1, f_sistressave, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sistressmax,"sistressmax","N m-1",ustr2D, ucstr, &
-             "maximum shear stress in sea ice",                                    &
-             "sistressmax is instantaneous", c1, c0,                               &
+         call define_hist_field(n_sistressmax,"sistressmax","N m-1",ustr2D, ucstr,              &
+             "maximum shear stress in sea ice",                                                 &
+             "sistressmax is instantaneous", c1, c0,                                            &
              ns1, f_sistressmax, avg_ice_present='none', mask_ice_free_points=.false.)
 
       endif ! if (histfreq(ns1) /= 'x') then
@@ -1882,53 +1882,53 @@
       do ns1 = 1, nstreams
       if (histfreq(ns1) /= 'x') then
 
-           call define_hist_field(n_aicen,"aicen","1",tstr3Dc, tcstr, &
-              "ice area, categories","none", c1, c0,                  &
+           call define_hist_field(n_aicen,"aicen","1",tstr3Dc, tcstr,                 &
+              "ice area, categories","none", c1, c0,                                  &
               ns1, f_aicen)
 
-           call define_hist_field(n_vicen,"vicen","m",tstr3Dc, tcstr, &
-              "ice volume, categories","none", c1, c0,                &
+           call define_hist_field(n_vicen,"vicen","m",tstr3Dc, tcstr,                 &
+              "ice volume, categories","none", c1, c0,                                &
               ns1, f_vicen)
 
-           call define_hist_field(n_vsnon,"vsnon","m",tstr3Dc, tcstr, &
+           call define_hist_field(n_vsnon,"vsnon","m",tstr3Dc, tcstr,                 &
               "snow depth on ice, categories","volume per unit area of snow", c1, c0, &
               ns1, f_vsnon)
 
-           call define_hist_field(n_snowfracn,"snowfracn","1",tstr3Dc, tcstr, &
-             "category mean snow fraction",                     &
-             "snow fraction per unit grid cell area", c1, c0,       &
+           call define_hist_field(n_snowfracn,"snowfracn","1",tstr3Dc, tcstr,         &
+             "category mean snow fraction",                                           &
+             "snow fraction per unit grid cell area", c1, c0,                         &
               ns1, f_snowfracn)
 
-           call define_hist_field(n_fsurfn_ai,"fsurfn_ai","W/m^2",tstr3Dc, tcstr, &
-              "net surface heat flux, categories","weighted by ice area", c1, c0, &
+           call define_hist_field(n_fsurfn_ai,"fsurfn_ai","W/m^2",tstr3Dc, tcstr,     &
+              "net surface heat flux, categories","weighted by ice area", c1, c0,     &
               ns1, f_fsurfn_ai)
 
            call define_hist_field(n_fcondtopn_ai,"fcondtopn_ai","W/m^2",tstr3Dc, tcstr, &
               "top sfc conductive heat flux, cat","weighted by ice area", c1, c0,       &
               ns1, f_fcondtopn_ai)
 
-           call define_hist_field(n_fmelttn_ai,"fmelttn_ai","W/m^2",tstr3Dc, tcstr, &
-              "net sfc heat flux causing melt, cat","weighted by ice area", c1, c0, &
+           call define_hist_field(n_fmelttn_ai,"fmelttn_ai","W/m^2",tstr3Dc, tcstr,   &
+              "net sfc heat flux causing melt, cat","weighted by ice area", c1, c0,   &
               ns1, f_fmelttn_ai)
 
-           call define_hist_field(n_flatn_ai,"flatn_ai","W/m^2",tstr3Dc, tcstr, &
-              "latent heat flux, category","weighted by ice area", c1, c0,      &
+           call define_hist_field(n_flatn_ai,"flatn_ai","W/m^2",tstr3Dc, tcstr,       &
+              "latent heat flux, category","weighted by ice area", c1, c0,            &
               ns1, f_flatn_ai)
 
-           call define_hist_field(n_fsensn_ai,"fsensn_ai","W/m^2",tstr3Dc, tcstr, &
-              "sensible heat flux, category","weighted by ice area", c1, c0,      &
+           call define_hist_field(n_fsensn_ai,"fsensn_ai","W/m^2",tstr3Dc, tcstr,     &
+              "sensible heat flux, category","weighted by ice area", c1, c0,          &
               ns1, f_fsensn_ai)
 
-           call define_hist_field(n_keffn_top,"keffn_top","W/m^2/K",tstr3Dc, tcstr, &
-              "effective thermal conductivity of the top ice layer, categories", &
-              "multilayer scheme", c1, c0,      &
+           call define_hist_field(n_keffn_top,"keffn_top","W/m^2/K",tstr3Dc, tcstr,   &
+              "effective thermal conductivity of the top ice layer, categories",      &
+              "multilayer scheme", c1, c0,                                            &
               ns1, f_keffn_top)
 
            ! CMIP 3D
-           call define_hist_field(n_siitdconc,"siitdconc","%",tstr3Dc, tcstr,   &
-              "sea-ice area percentages in ice thickness categories",           &
-              "percentage of grid cell covered by each ice thickness category", &
-              c100, c0,                                                         &
+           call define_hist_field(n_siitdconc,"siitdconc","%",tstr3Dc, tcstr,         &
+              "sea-ice area percentages in ice thickness categories",                 &
+              "percentage of grid cell covered by each ice thickness category",       &
+              c100, c0,                                                               &
               ns1, f_siitdconc, avg_ice_present='none', mask_ice_free_points=.false.)
 
            call define_hist_field(n_siitdsnconc,"siitdsnconc","%",tstr3Dc, tcstr,       &
@@ -1937,16 +1937,16 @@
               c100, c0,                                                                 &
               ns1, f_siitdsnconc, avg_ice_present='none', mask_ice_free_points=.false.)
 
-           call define_hist_field(n_siitdsnthick,"siitdsnthick","m",tstr3Dc, tcstr, &
-              "snow thickness in ice thickness categories",                         &
-              "actual thickness of snow in each ice thickness category",            &
-              c1, c0,                                                               &
+           call define_hist_field(n_siitdsnthick,"siitdsnthick","m",tstr3Dc, tcstr,   &
+              "snow thickness in ice thickness categories",                           &
+              "actual thickness of snow in each ice thickness category",              &
+              c1, c0,                                                                 &
               ns1, f_siitdsnthick, avg_ice_present='final', mask_ice_free_points=.false.)
 
-           call define_hist_field(n_siitdthick,"siitdthick","m",tstr3Dc, tcstr, &
-              "sea-ice thickness in ice thickness categories",                  &
-              "actual (floe) thickness of sea ice in each thickness category",  &
-              c1, c0,                                                           &
+           call define_hist_field(n_siitdthick,"siitdthick","m",tstr3Dc, tcstr,       &
+              "sea-ice thickness in ice thickness categories",                        &
+              "actual (floe) thickness of sea ice in each thickness category",        &
+              c1, c0,                                                                 &
               ns1, f_siitdthick, avg_ice_present='final', mask_ice_free_points=.false.)
 
       endif ! if (histfreq(ns1) /= 'x') then
@@ -1999,14 +1999,14 @@
       do ns1 = 1, nstreams
       if (histfreq(ns1) /= 'x') then
 
-         call define_hist_field(n_Tinz,"Tinz","C",tstr4Di, tcstr, &
-            "ice internal temperatures on CICE grid",          &
-            "vertical profile", c1, c0,                    &
+         call define_hist_field(n_Tinz,"Tinz","C",tstr4Di, tcstr,   &
+            "ice internal temperatures on CICE grid",               &
+            "vertical profile", c1, c0,                             &
             ns1, f_Tinz)
 
          call define_hist_field(n_Sinz,"Sinz","ppt",tstr4Di, tcstr, &
-            "ice internal bulk salinity",          &
-            "vertical profile", c1, c0,                    &
+            "ice internal bulk salinity",                           &
+            "vertical profile", c1, c0,                             &
             ns1, f_Sinz)
 
       endif ! if (histfreq(ns1) /= 'x') then
@@ -2016,8 +2016,8 @@
       if (histfreq(ns1) /= 'x') then
 
          call define_hist_field(n_Tsnz,"Tsnz","C",tstr4Ds, tcstr, &
-            "snow internal temperatures",          &
-            "vertical profile", c1, c0,                    &
+            "snow internal temperatures",                         &
+            "vertical profile", c1, c0,                           &
             ns1, f_Tsnz)
 
       endif ! if (histfreq(ns1) /= 'x') then
@@ -2251,7 +2251,7 @@
       ! local variables
 
       integer (kind=int_kind) :: &
-           i,j,k,ic,n,ns,nn, &
+           i,j,k,ic,n,ns,nn,  &
            iblk             , & ! block index
            ilo,ihi,jlo,jhi  , & ! beginning and end of physical domain
            nstrm                ! nstreams (1 if writing initial condition)
@@ -2262,8 +2262,8 @@
            ravgctz              ! 1/avgct
 
       real (kind=dbl_kind) :: &
-           qn                , & ! temporary variable for enthalpy
-           sn                    ! temporary variable for salinity
+           qn                ,& ! temporary variable for enthalpy
+           sn                   ! temporary variable for salinity
 
       real (kind=dbl_kind), dimension (nx_block,ny_block) :: &
          worka, workb, ravgip, ravgip_init, ravgip_pond, ravgip_ridge, rho_ice, rho_ocn, sal_ice
@@ -2616,7 +2616,7 @@
          if (f_meltt     (1:1) /= 'x') &
              call accum_hist_field(n_meltt     , iblk, meltt   (:,:,iblk)                , a2D)
          if (f_melts     (1:1) /= 'x') &
-             call accum_hist_field(n_melts    , iblk, melts    (:,:,iblk)                , a2D)
+             call accum_hist_field(n_melts     , iblk, melts   (:,:,iblk)                , a2D)
          if (f_meltb     (1:1) /= 'x') &
              call accum_hist_field(n_meltb     , iblk, meltb   (:,:,iblk)                , a2D)
          if (f_meltl     (1:1) /= 'x') &
@@ -2652,8 +2652,10 @@
              call accum_hist_field(n_strtlty   , iblk, strtltyU  (:,:,iblk)                , a2D)
          if (f_strcorx   (1:1) /= 'x') &
              call accum_hist_field(n_strcorx   , iblk, fmU       (:,:,iblk), vvel(:,:,iblk), a2D)
-         if (f_strcory   (1:1) /= 'x') &
-             call accum_hist_field(n_strcory   , iblk, -fmu      (:,:,iblk), uvel(:,:,iblk), a2D)
+         if (f_strcory   (1:1) /= 'x') then
+             worka(ilo:ihi,jlo:jhi) = -c1*fmU(ilo:ihi,jlo:jhi,iblk)
+             call accum_hist_field(n_strcory   , iblk, worka               , uvel(:,:,iblk), a2D)
+         endif
          if (f_strocnx   (1:1) /= 'x') &
             call accum_hist_field(n_strocnx   , iblk, strocnxU   (:,:,iblk)                , a2D)
          if (f_strocny   (1:1) /= 'x') &
@@ -2759,7 +2761,7 @@
                if (aice(i,j,iblk) > puny) worka(i,j) = c1
             enddo
             enddo
-            call accum_hist_field(n_icepresent, iblk, worka      (:,:)                     , a2D)
+            call accum_hist_field(n_icepresent, iblk, worka         , a2D)
          endif
 
          ! 2D CMIP fields
@@ -2771,7 +2773,7 @@
                if (aice(i,j,iblk) > puny) worka(i,j) = c1
             enddo
             enddo
-            call accum_hist_field(n_sitimefrac, iblk, worka(:,:)    , a2D)
+            call accum_hist_field(n_sitimefrac, iblk, worka         , a2D)
          endif
 
          if (f_sithick(1:1) /= 'x') &
@@ -3149,26 +3151,36 @@
          if (f_keffn_top(1:1) /= 'x') &
              call accum_hist_field(n_keffn_top-n2D  , iblk, ncat_hist, keffn_top(:,:,1:ncat_hist,iblk), a3Dc)
          if (f_fsurfn_ai   (1:1) /= 'x') then
-            workc(:,:,1:ncat_hist) = fsurfn(:,:,1:ncat_hist,iblk)*aicen_init(:,:,1:ncat_hist,iblk)
+            workc(ilo:ihi,jlo:jhi,1:ncat_hist) =                                  &
+                 fsurfn    (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)                     &
+               * aicen_init(ilo:ihi,jlo:jhi,1:ncat_hist,iblk)
             call accum_hist_field(n_fsurfn_ai-n2D   , iblk, ncat_hist, workc                          , a3Dc)
          endif
          if (f_fcondtopn_ai(1:1) /= 'x') then
-            workc(:,:,1:ncat_hist) = fcondtopn(:,:,1:ncat_hist,iblk)*aicen_init(:,:,1:ncat_hist,iblk)
+            workc(ilo:ihi,jlo:jhi,1:ncat_hist) =                                  &
+                 fcondtopn (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)                     &
+               * aicen_init(ilo:ihi,jlo:jhi,1:ncat_hist,iblk)
             call accum_hist_field(n_fcondtopn_ai-n2D, iblk, ncat_hist, workc                          , a3Dc)
          endif
          if (f_flatn_ai    (1:1) /= 'x') then
-            workc(:,:,1:ncat_hist) = flatn(:,:,1:ncat_hist,iblk)*aicen_init(:,:,1:ncat_hist,iblk)
+            workc(ilo:ihi,jlo:jhi,1:ncat_hist) =                                  &
+                 flatn     (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)                     &
+               * aicen_init(ilo:ihi,jlo:jhi,1:ncat_hist,iblk)
             call accum_hist_field(n_flatn_ai-n2D    , iblk, ncat_hist, workc                          , a3Dc)
          endif
          if (f_fsensn_ai   (1:1) /= 'x') then
-            workc(:,:,1:ncat_hist) = fsensn(:,:,1:ncat_hist,iblk)*aicen_init(:,:,1:ncat_hist,iblk)
+            workc(ilo:ihi,jlo:jhi,1:ncat_hist) =                                  &
+                 fsensn    (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)                     &
+               * aicen_init(ilo:ihi,jlo:jhi,1:ncat_hist,iblk)
             call accum_hist_field(n_fsensn_ai-n2D   , iblk, ncat_hist, workc                          , a3Dc)
          endif
          ! Calculate surface heat flux that causes melt (calculated by the
          ! atmos in HadGEM3 so needed for checking purposes)
          if (f_fmelttn_ai   (1:1) /= 'x') then
-            workc(:,:,1:ncat_hist) = max(fsurfn(:,:,1:ncat_hist,iblk) - fcondtopn(:,:,1:ncat_hist,iblk),c0) &
-                                   *aicen_init(:,:,1:ncat_hist,iblk)
+            workc(ilo:ihi,jlo:jhi,1:ncat_hist) =                                  &
+                 max(fsurfn   (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)                  &
+                   - fcondtopn(ilo:ihi,jlo:jhi,1:ncat_hist,iblk), c0)             &
+               * aicen_init   (ilo:ihi,jlo:jhi,1:ncat_hist,iblk)
             call accum_hist_field(n_fmelttn_ai-n2D  , iblk, ncat_hist, workc                          , a3Dc)
          endif
 
@@ -3907,27 +3919,27 @@
 !        if (write_history(ns)) albcnt(:,:,:,ns) = c0
 
         do n = 1,n2D
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a2D(:,:,n,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a2D (:,:,n,:     ) = c0
         enddo
         do n = n2D + 1, n3Dccum
            nn = n - n2D
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Dc(:,:,:,nn,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Dc(:,:,:,nn,:  ) = c0
         enddo
         do n = n3Dccum + 1, n3Dzcum
            nn = n - n3Dccum
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Dz(:,:,:,nn,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Dz(:,:,:,nn,:  ) = c0
         enddo
         do n = n3Dzcum + 1, n3Dbcum
            nn = n - n3Dzcum
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Db(:,:,:,nn,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Db(:,:,:,nn,:  ) = c0
         enddo
         do n = n3Dbcum + 1, n3Dacum
            nn = n - n3Dbcum
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Da(:,:,:,nn,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Da(:,:,:,nn,:  ) = c0
         enddo
         do n = n3Dacum + 1, n3Dfcum
            nn = n - n3Dacum
-           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Df(:,:,:,nn,:) = c0
+           if (avail_hist_fields(n)%vhistfreq == histfreq(ns)) a3Df(:,:,:,nn,:  ) = c0
         enddo
         do n = n3Dfcum + 1, n4Dicum
            nn = n - n3Dfcum

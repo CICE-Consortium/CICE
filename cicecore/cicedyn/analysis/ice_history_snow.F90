@@ -43,7 +43,7 @@
            f_smassliq,  f_smassliqn,  &
            f_rhos_cmp,  f_rhos_cmpn,  &
            f_rhos_cnt,  f_rhos_cntn,  &
-           f_rsnw,      f_rsnwn,      &
+           f_rsnw    ,  f_rsnwn,      &
            f_meltsliq,  f_fsloss,     &
            f_sisndmasswind
 
@@ -157,19 +157,19 @@
           f_sisndmasswind = 'x'
       endif
 
-      call broadcast_scalar (f_smassice, master_task)
-      call broadcast_scalar (f_smassliq, master_task)
-      call broadcast_scalar (f_rhos_cmp, master_task)
-      call broadcast_scalar (f_rhos_cnt, master_task)
-      call broadcast_scalar (f_rsnw,     master_task)
-      call broadcast_scalar (f_smassicen,master_task)
-      call broadcast_scalar (f_smassliqn,master_task)
-      call broadcast_scalar (f_rhos_cmpn,master_task)
-      call broadcast_scalar (f_rhos_cntn,master_task)
-      call broadcast_scalar (f_rsnwn,    master_task)
-      call broadcast_scalar (f_meltsliq, master_task)
-      call broadcast_scalar (f_fsloss,   master_task)
-      call broadcast_scalar (f_sisndmasswind,   master_task)
+      call broadcast_scalar (f_smassice , master_task)
+      call broadcast_scalar (f_smassliq , master_task)
+      call broadcast_scalar (f_rhos_cmp , master_task)
+      call broadcast_scalar (f_rhos_cnt , master_task)
+      call broadcast_scalar (f_rsnw     , master_task)
+      call broadcast_scalar (f_smassicen, master_task)
+      call broadcast_scalar (f_smassliqn, master_task)
+      call broadcast_scalar (f_rhos_cmpn, master_task)
+      call broadcast_scalar (f_rhos_cntn, master_task)
+      call broadcast_scalar (f_rsnwn    , master_task)
+      call broadcast_scalar (f_meltsliq , master_task)
+      call broadcast_scalar (f_fsloss   , master_task)
+      call broadcast_scalar (f_sisndmasswind, master_task)
 
       if (tr_snow) then
 
@@ -177,46 +177,46 @@
       do ns = 1, nstreams
       if (histfreq(ns) /= 'x') then
 
-      if (f_smassice(1:1) /= 'x') &
-         call define_hist_field(n_smassice,"smassice","kg/m^2",tstr2D, tcstr, &
-             "ice mass per unit area in snow",                                &
-             "none", c1, c0,                                                  &
+      if (f_smassice(1:1) /= 'x')                                               &
+         call define_hist_field(n_smassice,"smassice","kg/m^2",tstr2D, tcstr,   &
+             "ice mass per unit area in snow",                                  &
+             "none", c1, c0,                                                    &
              ns, f_smassice)
 
-      if (f_smassliq(1:1) /= 'x') &
-         call define_hist_field(n_smassliq,"smassliq","kg/m^2",tstr2D, tcstr, &
-             "liquid mass per unit area in snow",                             &
-             "none", c1, c0,                                                  &
+      if (f_smassliq(1:1) /= 'x')                                               &
+         call define_hist_field(n_smassliq,"smassliq","kg/m^2",tstr2D, tcstr,   &
+             "liquid mass per unit area in snow",                               &
+             "none", c1, c0,                                                    &
              ns, f_smassliq)
 
-      if (f_rhos_cmp(1:1) /= 'x') &
-         call define_hist_field(n_rhos_cmp,"rhos_cmp","kg/m^3",tstr2D, tcstr, &
-             "snow density: compaction",                                      &
-             "none", c1, c0,                                                  &
+      if (f_rhos_cmp(1:1) /= 'x')                                               &
+         call define_hist_field(n_rhos_cmp,"rhos_cmp","kg/m^3",tstr2D, tcstr,   &
+             "snow density: compaction",                                        &
+             "none", c1, c0,                                                    &
              ns, f_rhos_cmp)
 
-      if (f_rhos_cnt(1:1) /= 'x') &
-         call define_hist_field(n_rhos_cnt,"rhos_cnt","kg/m^3",tstr2D, tcstr, &
-             "snow density: content",                                         &
-             "none", c1, c0,                                                  &
+      if (f_rhos_cnt(1:1) /= 'x')                                               &
+         call define_hist_field(n_rhos_cnt,"rhos_cnt","kg/m^3",tstr2D, tcstr,   &
+             "snow density: content",                                           &
+             "none", c1, c0,                                                    &
              ns, f_rhos_cnt)
 
-      if (f_rsnw(1:1) /= 'x') &
-         call define_hist_field(n_rsnw,"rsnw","10^-6 m",tstr2D, tcstr, &
-             "average snow grain radius",                              &
-             "none", c1, c0,                                           &
+      if (f_rsnw(1:1) /= 'x')                                                   &
+         call define_hist_field(n_rsnw,"rsnw","10^-6 m",tstr2D, tcstr,          &
+             "average snow grain radius",                                       &
+             "none", c1, c0,                                                    &
              ns, f_rsnw)
 
-      if (f_meltsliq(1:1) /= 'x') &
+      if (f_meltsliq(1:1) /= 'x')                                               &
          call define_hist_field(n_meltsliq,"meltsliq","kg/m^2/s",tstr2D, tcstr, &
              "snow liquid contribution to meltponds",                           &
              "none", c1/dt, c0,                                                 &
              ns, f_meltsliq)
 
-      if (f_fsloss(1:1) /= 'x') &
-         call define_hist_field(n_fsloss,"fsloss","kg/m^2/s",tstr2D, tcstr, &
-             "rate of snow loss to leads (liquid)",                         &
-             "none", c1, c0,                                                &
+      if (f_fsloss(1:1) /= 'x')                                                 &
+         call define_hist_field(n_fsloss,"fsloss","kg/m^2/s",tstr2D, tcstr,     &
+             "rate of snow loss to leads (liquid)",                             &
+             "none", c1, c0,                                                    &
              ns, f_fsloss)
 
       if (f_sisndmasswind(1:1) /= 'x') &
@@ -279,9 +279,9 @@
              ns, f_rhos_cntn)
 
       if (f_rsnwn(1:1) /= 'x') &
-         call define_hist_field(n_rsnwn,"rsnwn","10^-6 m",tstr3Dc, tcstr, &
-             "average snow grain radius, category",                       &
-             "none", c1, c0,                                              &
+         call define_hist_field(n_rsnwn,"rsnwn","10^-6 m",tstr3Dc, tcstr,        &
+             "average snow grain radius, category",                              &
+             "none", c1, c0,                                                     &
              ns, f_rsnwn)
 
       endif ! histfreq(ns) /= 'x'
@@ -417,11 +417,11 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(:,:,n) = workb(:,:,n) &
-                               + trcrn(:,:,nt_smice+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk)
                enddo
-               workb(:,:,n) = workb(:,:,n) &
-                            * vsnon(:,:,n,iblk) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                         * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_smassicen-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -429,11 +429,11 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(:,:,n) = workb(:,:,n) &
-                               + trcrn(:,:,nt_smliq+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
                enddo
-               workb(:,:,n) = workb(:,:,n) &
-                            * vsnon(:,:,n,iblk) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                         * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_smassliqn-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -441,10 +441,10 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(:,:,n) = workb(:,:,n) &
-                               + trcrn(:,:,nt_rhos+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_rhos+k-1,n,iblk)
                enddo
-               workb(:,:,n) = workb(:,:,n) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_rhos_cmpn-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -452,11 +452,11 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(:,:,n) = workb(:,:,n)                   &
-                               + trcrn(:,:,nt_smice+k-1,n,iblk) &
-                               + trcrn(:,:,nt_smliq+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n)                    &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk) &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
                enddo
-               workb(:,:,n) = workb(:,:,n) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_rhos_cntn-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -464,10 +464,10 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(:,:,n) = workb(:,:,n) &
-                               + trcrn(:,:,nt_rsnw+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
+                                            + trcrn(ilo:ihi,jlo:jhi,nt_rsnw+k-1,n,iblk)
                enddo
-               workb(:,:,n) = workb(:,:,n) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_rsnwn-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
