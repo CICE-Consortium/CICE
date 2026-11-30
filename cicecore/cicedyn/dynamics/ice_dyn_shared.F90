@@ -2100,29 +2100,18 @@
     end subroutine deformationsC_T
 
 !=======================================================================
-! Compute strain rates
-!
-! author: Elizabeth C. Hunke, LANL
-
-!=======================================================================
-! Strain rates at the four corners of a T cell, from the fourteen numbers
-! the stencil actually reads.
-!
-! The arithmetic lives here and nowhere else.  Taking VALUES rather than
-! arrays is what makes that possible: a block caller indexes at the call
-! site, and a gathered 1-D caller passes its own neighbours, so both reach
-! the same code.  ice_dyn_core1d used to carry strain_rates_1d, a second
-! copy of these expressions differing only in how its stencil was named,
-! and it had already drifted out of step with this one.
+! Compute strain rates at the four corners of a T cell.  Takes values
+! rather than arrays so that block and gathered 1-D callers share one
+! implementation.
 !
 ! authors: Elizabeth C. Hunke, LANL
 ! 2019: subroutine created by Philippe Blain, ECCC
 ! 2026: Updated by Till Rasmussen, DMI
 
-      subroutine strain_rates_scalar (uvel00   , uvelW,      &
-                                      uvelS    , uvelSW,     &
-                                      vvel00   , vvelW,      &
-                                      vvelS    , vvelSW,     &
+      subroutine strain_rates_scalar (uvelNE   , uvelNW,     &
+                                      uvelSE   , uvelSW,     &
+                                      vvelNE   , vvelNW,     &
+                                      vvelSE   , vvelSW,     &
                                       dxT      , dyT,        &
                                       cxp      , cyp,        &
                                       cxm      , cym,        &
@@ -2134,10 +2123,20 @@
                                       shearse  , shearsw     )
 
       real (kind=dbl_kind), intent(in) :: &
-        uvel00, uvelW, uvelS, uvelSW              , & ! x-velocity, this corner's 2x2
-        vvel00, vvelW, vvelS, vvelSW              , & ! y-velocity, likewise
-        dxT, dyT                                  , & ! T-cell width and height (m)
-        cxp, cyp, cxm, cym                            ! metric terms
+        uvelNE   , & ! uvel(i  ,j  ), x-component of velocity at northeast corner (m/s)
+        uvelNW   , & ! uvel(i-1,j  ), x-component of velocity at northwest corner (m/s)
+        uvelSE   , & ! uvel(i  ,j-1), x-component of velocity at southeast corner (m/s)
+        uvelSW   , & ! uvel(i-1,j-1), x-component of velocity at southwest corner (m/s)
+        vvelNE   , & ! vvel(i  ,j  ), y-component of velocity at northeast corner (m/s)
+        vvelNW   , & ! vvel(i-1,j  ), y-component of velocity at northwest corner (m/s)
+        vvelSE   , & ! vvel(i  ,j-1), y-component of velocity at southeast corner (m/s)
+        vvelSW   , & ! vvel(i-1,j-1), y-component of velocity at southwest corner (m/s)
+        dxT      , & ! width of T-cell through the middle (m)
+        dyT      , & ! height of T-cell through the middle (m)
+        cyp      , & ! 1.5*HTE - 0.5*HTW
+        cxp      , & ! 1.5*HTN - 0.5*HTS
+        cym      , & ! 0.5*HTE - 1.5*HTW
+        cxm          ! 0.5*HTN - 1.5*HTS
 
       real (kind=dbl_kind), intent(out):: &           ! at each corner :
         divune, divunw, divuse, divusw            , & ! divergence
@@ -2152,34 +2151,34 @@
       !-----------------------------------------------------------------
 
       ! divergence  =  e_11 + e_22
-      divune    = cyp*uvel00 - dyT*uvelW &
-                + cxp*vvel00 - dxT*vvelS
-      divunw    = cym*uvelW + dyT*uvel00 &
-                + cxp*vvelW - dxT*vvelSW
-      divusw    = cym*uvelSW + dyT*uvelS &
-                + cxm*vvelSW + dxT*vvelW
-      divuse    = cyp*uvelS - dyT*uvelSW &
-                + cxm*vvelS + dxT*vvel00
+      divune    = cyp*uvelNE - dyT*uvelNW &
+                + cxp*vvelNE - dxT*vvelSE
+      divunw    = cym*uvelNW + dyT*uvelNE &
+                + cxp*vvelNW - dxT*vvelSW
+      divusw    = cym*uvelSW + dyT*uvelSE &
+                + cxm*vvelSW + dxT*vvelNW
+      divuse    = cyp*uvelSE - dyT*uvelSW &
+                + cxm*vvelSE + dxT*vvelNE
 
       ! tension strain rate  =  e_11 - e_22
-      tensionne = -cym*uvel00 - dyT*uvelW &
-                +  cxm*vvel00 + dxT*vvelS
-      tensionnw = -cyp*uvelW + dyT*uvel00 &
-                +  cxm*vvelW + dxT*vvelSW
-      tensionsw = -cyp*uvelSW + dyT*uvelS &
-                +  cxp*vvelSW - dxT*vvelW
-      tensionse = -cym*uvelS - dyT*uvelSW &
-                +  cxp*vvelS - dxT*vvel00
+      tensionne = -cym*uvelNE - dyT*uvelNW &
+                +  cxm*vvelNE + dxT*vvelSE
+      tensionnw = -cyp*uvelNW + dyT*uvelNE &
+                +  cxm*vvelNW + dxT*vvelSW
+      tensionsw = -cyp*uvelSW + dyT*uvelSE &
+                +  cxp*vvelSW - dxT*vvelNW
+      tensionse = -cym*uvelSE - dyT*uvelSW &
+                +  cxp*vvelSE - dxT*vvelNE
 
       ! shearing strain rate  =  2*e_12
-      shearne = -cym*vvel00 - dyT*vvelW &
-              -  cxm*uvel00 - dxT*uvelS
-      shearnw = -cyp*vvelW + dyT*vvel00 &
-              -  cxm*uvelW - dxT*uvelSW
-      shearsw = -cyp*vvelSW + dyT*vvelS &
-              -  cxp*uvelSW + dxT*uvelW
-      shearse = -cym*vvelS - dyT*vvelSW &
-              -  cxp*uvelS + dxT*uvel00
+      shearne = -cym*vvelNE - dyT*vvelNW &
+              -  cxm*uvelNE - dxT*uvelSE
+      shearnw = -cyp*vvelNW + dyT*vvelNE &
+              -  cxm*uvelNW - dxT*uvelSW
+      shearsw = -cyp*vvelSW + dyT*vvelSE &
+              -  cxp*uvelSW + dxT*uvelNW
+      shearse = -cym*vvelSE - dyT*vvelSW &
+              -  cxp*uvelSE + dxT*uvelNE
 
       end subroutine strain_rates_scalar
 
