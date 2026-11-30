@@ -1931,6 +1931,13 @@
          abort_list = trim(abort_list)//":72"
       endif
 
+      if (diagfreq_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagfreq_n must be 0 (off) or more: ',diagfreq_n
+         endif
+         abort_list = trim(abort_list)//":75"
+      endif
+
       do n = 1,max_nstrm
          if (histfreq_base(n) /= 'init' .and. histfreq_base(n) /= 'zero') then
             write (nu_diag,*) subname//' ERROR: bad value for histfreq_base, allowed values: init, zero: '//trim(histfreq_base(n))

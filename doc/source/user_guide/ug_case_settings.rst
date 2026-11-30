@@ -183,7 +183,7 @@ setup_nml
    "``debug_model_task``", "integer", "mpi task value for debug_model point", "-1"
    "``debug_model_step``", "logical", "initial timestep to write ``debug_model`` output", "0"
    "``diagfreq``", "integer", "deprecated, see ``diagfreq_n``", ""
-   "``diagfreq_n``", "integer", "frequency of diagnostic output in timesteps", "24"
+   "``diagfreq_n``", "integer", "frequency of diagnostic output in timesteps, 0 is no diagnostics", "24"
    "``diag_type``", "``stdout``", "write diagnostic output to stdout", "``stdout``"
    "", "``file``", "write diagnostic output to file", ""
    "``diag_file``", "string", "diagnostic output file", "'ice_diag.d'"

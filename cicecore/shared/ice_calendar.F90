@@ -506,7 +506,7 @@
 
       if (force_restart_now) write_restart = 1
 
-      if (my_task == master_task .and. mod(istep1,diagfreq_n) == 0 &
+      if (my_task == master_task .and. diagfreq_n > 0 .and. mod(istep1,max(diagfreq_n,1)) == 0 &
                                  .and. stop_now /= 1) then
         write(nu_diag,*) ' '
         write(nu_diag,'(a7,i10,4x,a6,i10,4x,a4,i10)') &

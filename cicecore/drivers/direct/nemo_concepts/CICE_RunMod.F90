@@ -313,7 +313,7 @@
       !-----------------------------------------------------------------
 
          call ice_timer_start(timer_diags)  ! diagnostics
-         if (mod(istep,diagfreq_n) == 0) then
+         if (diagfreq_n > 0 .and. mod(istep,max(diagfreq_n,1)) == 0) then
             call runtime_diags(dt)          ! log file
             if (skl_bgc .or. z_tracers)  call bgc_diags
             if (tr_brine) call hbrine_diags

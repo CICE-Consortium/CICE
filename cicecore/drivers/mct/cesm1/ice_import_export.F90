@@ -706,7 +706,7 @@ contains
        icnt1 = icnt1 + icnt
     enddo        !iblk
 
-    if (mod(istep,diagfreq_n) == 0) then
+    if (diagfreq_n > 0 .and. mod(istep,max(diagfreq_n,1)) == 0) then
 !tcx    write(1000+my_task,'(a,5i8)') 'ice count1: ',my_task,istep1,nblocks,iblk1,icnt1
        call shr_mpi_max(icnt1,icnt1max,MPI_COMM_ICE,'icnt1max',all=.false.)
        call shr_mpi_sum(icnt1,icnt1sum,MPI_COMM_ICE,'icnt1sum',all=.false.)
