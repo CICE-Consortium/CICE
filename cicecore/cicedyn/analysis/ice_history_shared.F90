@@ -7,13 +7,13 @@
 !   divu, shear, vort, sig1, sig2, sigP, trsig, mlt_onset,
 !   frz_onset, hisnap, aisnap
 !
-! Options for histfreq_unit: '1','h','d','m','y','n','x', where n means
+! Options for histfreq_unit: '1','s','h','d','m','y','n','x', where n means
 !   day histfreq_n of each month and x means that the output stream will
 !   not be used (recommended for efficiency).  'g' is not a namelist
 !   option, it is set internally for the grid file when grid_outfile is true.
 ! histfreq_n can be any nonnegative integer, where 0 means that the
 !   corresponding histfreq_unit frequency will not be used.
-! The flags (f_<field>) can be set to '1','h','d','m','y','n' or 'x', where
+! The flags (f_<field>) can be set to '1','s','h','d','m','y','n' or 'x', where
 !   x means the field will not be written.  To output the same field at
 !   more than one frequency, for instance monthy and daily, set
 !   f_<field> = 'md'.  histfreq_unit and the flags accept upper or lower case.
@@ -828,7 +828,8 @@
         else
 
            if (hist_avg(ns)) then
-              if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h') then
+              if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h' .or. &
+                  histfreq_unit(ns) == 's') then
                  ! do nothing
               elseif (new_year) then
                  iyear = iyear - 1
@@ -851,6 +852,10 @@
                  write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'.', &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
+              elseif (histfreq_unit(ns) == 's') then ! seconds
+                 write(ncfile,'(a,a,i0,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
+                       history_file(1:lenstr(history_file))//trim(cstream),'_', &
+                       histfreq_n(ns),'s.',iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'h') then ! hourly
                  write(ncfile,'(a,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'_', &
@@ -977,9 +982,9 @@
       if (ns == 1) id(:) = 0
       lenf = len(trim(vhistfreq))
 
-      if (verify(vhistfreq(1:lenf), '1hdmynx') /= 0) then
+      if (verify(vhistfreq(1:lenf), '1shdmynx') /= 0) then
          call abort_ice(subname//' ERROR: f_' // trim(vname) // ' = ' // trim(vhistfreq) // &
-            ', allowed values: 1,h,d,m,y,n,x', file=__FILE__, line=__LINE__)
+            ', allowed values: 1,s,h,d,m,y,n,x', file=__FILE__, line=__LINE__)
       endif
 
       do ns1 = 1, lenf

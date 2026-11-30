@@ -6,13 +6,13 @@
 !   divu, shear, vort, sig1, sig2, sigP, trsig, mlt_onset,
 !   frz_onset, hisnap, aisnap
 !
-! Options for histfreq_unit: '1','h','d','m','y','n','x', where n means
+! Options for histfreq_unit: '1','s','h','d','m','y','n','x', where n means
 !   day histfreq_n of each month and x means that the output stream will
 !   not be used (recommended for efficiency).  'g' is not a namelist
 !   option, it is set internally for the grid file when grid_outfile is true.
 ! histfreq_n can be any nonnegative integer, where 0 means that the
 !   corresponding histfreq_unit frequency will not be used.
-! The flags (f_<field>) can be set to '1','h','d','m','y','n' or 'x', where
+! The flags (f_<field>) can be set to '1','s','h','d','m','y','n' or 'x', where
 !   x means the field will not be written.  To output the same field at
 !   more than one frequency, for instance monthy and daily, set
 !   f_<field> = 'md'.  histfreq_unit and the flags accept upper or lower case.
@@ -482,12 +482,13 @@
          f_yieldstress22 = lower_case(f_yieldstress22)
       endif
 
-      ! histfreq_unit options ('1','h','d','m','y','n'), or 'x' for unused streams
+      ! histfreq_unit options ('1','s','h','d','m','y','n'), or 'x' for unused streams
       nstreams = 0
       do ns = 1, max_nstrm
          if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h' .or. &
              histfreq_unit(ns) == 'd' .or. histfreq_unit(ns) == 'm' .or. &
-             histfreq_unit(ns) == 'y' .or. histfreq_unit(ns) == 'n') then
+             histfreq_unit(ns) == 'y' .or. histfreq_unit(ns) == 'n' .or. &
+             histfreq_unit(ns) == 's') then
                 nstreams = nstreams + 1
                 if (ns >= 2) then
                    if (histfreq_unit(ns-1) == 'x') then

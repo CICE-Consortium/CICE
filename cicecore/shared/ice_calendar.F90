@@ -53,7 +53,7 @@
 
       ! private functions
       private :: set_calendar          ! sets model calendar type (noleap, etc)
-      private :: compute_relative_elapsed ! compute relative elapsed years, months, days, hours
+      private :: compute_relative_elapsed ! compute relative elapsed years, months, days, hours, seconds
 
       ! PUBLIC
 
@@ -131,9 +131,9 @@
 
       character (len=2), public :: &
          runlen_unit = '1',        & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
-         histfreq_unit(max_nstrm), & ! history output unit, 'y','m','d','h','n','1','x'
+         histfreq_unit(max_nstrm), & ! history output unit, 'y','m','d','h','s','n','1','x'
                                      ! ('g' is set internally for the grid file)
-         dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','1','x', optionally followed by 1
+         dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','s','1','x', optionally followed by 1
 
       character (len=char_len), public :: &
          dumpfreq_base(max_nstrm), & ! restart frequency basetime ('zero', 'init')
@@ -385,6 +385,8 @@
          elapsed_months             , & ! relative elapsed months
          elapsed_days               , & ! relative elapsed days
          elapsed_hours                  ! relative elapsed hours
+      integer (kind=int8_kind) :: &
+         elapsed_seconds                ! relative elapsed seconds
       character(len=*),parameter :: subname='(calendar)'
 
       yearp=myear
@@ -429,7 +431,8 @@
 
       do ns = 1, nstreams
 
-         call compute_relative_elapsed(histfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours)
+         call compute_relative_elapsed(histfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
+                                       elapsed_seconds)
 
          select case (histfreq_unit(ns))
          case ("y")
@@ -457,6 +460,11 @@
                if (mod(elapsed_hours,histfreq_n(ns))==0) &
                    write_history(ns) = .true.
             endif
+         case ("s")
+            if (istep > 0 .and. histfreq_n(ns)/=0) then
+               if (mod(elapsed_seconds,int(histfreq_n(ns),int8_kind)) < nint(dt,int8_kind)) &
+                   write_history(ns) = .true.
+            endif
          case ("1")
             if (histfreq_n(ns)/=0) then
                if (mod(istep1, histfreq_n(ns))==0) &
@@ -473,7 +481,8 @@
 
       do ns = 1, max_nstrm
 
-         call compute_relative_elapsed(dumpfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours)
+         call compute_relative_elapsed(dumpfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
+                                       elapsed_seconds)
 
          select case (dumpfreq_unit(ns)(1:1))
          case ("y")
@@ -493,6 +502,11 @@
             endif
          case ("h")
             if (new_hour  .and. mod(elapsed_hours, dumpfreq_n(ns))==0) then
+               write_restart = 1
+               if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
+            endif
+         case ("s")
+            if (istep > 0 .and. mod(elapsed_seconds,int(dumpfreq_n(ns),int8_kind)) < nint(dt,int8_kind)) then
                write_restart = 1
                if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
             endif
@@ -1025,11 +1039,13 @@
 !=======================================================================
 ! Compute relative elapsed years, months, days, hours from base time
 
-      subroutine compute_relative_elapsed(base, ey, em, ed, eh)
+      subroutine compute_relative_elapsed(base, ey, em, ed, eh, es)
 
       character(len=*), intent(in) :: base
       integer(kind=int_kind), intent(out) :: &
         ey, em, ed, eh            ! relative elapsed year, month, day, hour
+      integer(kind=int8_kind), intent(out) :: &
+        es                        ! relative elapsed seconds
 
       character(len=*),parameter :: subname='(compute_relative_elapsed)'
 
@@ -1038,11 +1054,13 @@
          em = ey * months_per_year + mmonth - 1
          ed = compute_days_between(0,1,1,myear,mmonth,mday)
          eh = ed * hours_per_day + hour
+         es = int(ed,int8_kind) * int(seconds_per_day,int8_kind) + int(msec,int8_kind)
       elseif (base == 'init') then
          ey = myear - year_init
          em = ey * months_per_year + (mmonth - month_init)
          ed = compute_days_between(year_init,month_init,day_init,myear,mmonth,mday)
          eh = ed * hours_per_day + hour
+         es = int(ed,int8_kind) * int(seconds_per_day,int8_kind) + int(msec - sec_init,int8_kind)
       else
          write(nu_diag,*) trim(subname),' ERROR base not recognized, ',trim(base)
          call abort_ice(subname//'ERROR: base value invalid')

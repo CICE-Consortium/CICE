@@ -659,6 +659,8 @@
             write(time_period_freq,'(a,i0)') 'day_',histfreq_n(ns)
          case ("h")
             write(time_period_freq,'(a,i0)') 'hour_',histfreq_n(ns)
+         case ("s")
+            write(time_period_freq,'(a,i0)') 'second_',histfreq_n(ns)
          case ("1")
             write(time_period_freq,'(a,i0)') 'step_',histfreq_n(ns)
       end select
