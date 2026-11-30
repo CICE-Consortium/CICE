@@ -132,6 +132,7 @@
       character (len=2), public :: &
          runlen_unit = '1',        & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
          histfreq_unit(max_nstrm), & ! history output unit, 'y','m','d','h','n','1','x'
+                                     ! ('g' is set internally for the grid file)
          dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','1','x', optionally followed by 1
 
       character (len=char_len), public :: &

@@ -9,7 +9,8 @@
 !
 ! Options for histfreq_unit: '1','h','d','m','y','n','x', where n means
 !   day histfreq_n of each month and x means that the output stream will
-!   not be used (recommended for efficiency).
+!   not be used (recommended for efficiency).  'g' is not a namelist
+!   option, it is set internally for the grid file when grid_outfile is true.
 ! histfreq_n can be any nonnegative integer, where 0 means that the
 !   corresponding histfreq_unit frequency will not be used.
 ! The flags (f_<field>) can be set to '1','h','d','m','y','n' or 'x', where
