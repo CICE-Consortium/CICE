@@ -707,6 +707,13 @@
             endif
          end do
 
+         runlen_unit = lower_case(runlen_unit)
+         npt_unit = lower_case(npt_unit)
+         histfreq_unit(:) = lower_case(histfreq_unit(:))
+         histfreq(:) = lower_case(histfreq(:))
+         dumpfreq_unit(:) = lower_case(dumpfreq_unit(:))
+         dumpfreq(:) = lower_case(dumpfreq(:))
+
          ! read grid_nml
          nml_name = 'grid_nml'
          write(nu_diag,*) subname,' Reading ', trim(nml_name)
@@ -1861,7 +1868,7 @@
       endif
 
       ! run length and history, restart and diagnostic frequencies:
-      ! deprecated names, defaults, lower case and checks
+      ! deprecated names, defaults and checks
 
       ! a deprecated name is used with a warning, setting both names is an error,
       ! settings that are not set (-99 or blank) get the default
@@ -1919,9 +1926,6 @@
       enddo
       ! run length in timesteps, for drivers that do not call calc_timesteps
       npt = runlen_n
-      runlen_unit = lower_case(runlen_unit)
-      histfreq_unit(:) = lower_case(histfreq_unit(:))
-      dumpfreq_unit(:) = lower_case(dumpfreq_unit(:))
 
       if (len_trim(runlen_unit) /= 1 .or. scan(runlen_unit(1:1),'ymdhs1') /= 1) then
          if (my_task == master_task) then
