@@ -24,14 +24,13 @@
 
       implicit none
       private
-      public :: set_evp_parameters, stepu, stepuv_CD, stepu_C, stepv_C, &
-                principal_stress, init_dyn_shared, dyn_prep1, dyn_prep2, dyn_finish, &
-                seabed_stress_factor_LKD, seabed_stress_factor_prob, &
-                deformations, deformationsC_T, deformationsCD_T, &
-                strain_rates, strain_rates_scalar, strain_rates_T, strain_rates_U, &
-                visc_replpress, &
-                dyn_haloUpdate, &
-                stack_fields, unstack_fields
+      public :: set_evp_parameters, stepu, stepuv_CD, stepu_C, stepv_C,  &
+                principal_stress, init_dyn_shared, dyn_prep1, dyn_prep2, &
+                dyn_finish, seabed_stress_factor_LKD,                    &
+                seabed_stress_factor_prob, deformations, deformationsC_T,&
+                deformationsCD_T, strain_rates, strain_rates_scalar,     &
+                strain_rates_T, strain_rates_U, visc_replpress,          &
+                dyn_haloUpdate, stack_fields, unstack_fields
 
       ! namelist parameters
 
@@ -271,10 +270,10 @@
       use ice_boundary, only: ice_halo, ice_haloUpdate
       use ice_domain, only: nblocks, halo_dynbundle, blocks_ice, halo_info
       use ice_flux, only: &
-          stressp_1, stressp_2, stressp_3, stressp_4, &
-          stressm_1, stressm_2, stressm_3, stressm_4, &
+          stressp_1, stressp_2, stressp_3, stressp_4,     &
+          stressm_1, stressm_2, stressm_3, stressm_4,     &
           stress12_1, stress12_2, stress12_3, stress12_4, &
-          stresspT, stressmT, stress12T, &
+          stresspT, stressmT, stress12T,                  &
           stresspU, stressmU, stress12U
       use ice_state, only: uvel, vvel, uvelE, vvelE, uvelN, vvelN
       use ice_grid, only: ULAT, NLAT, ELAT, tarea, HTE, HTN
