@@ -198,6 +198,8 @@ setup_nml
    "", "``h1``", "write restart once after ``dumpfreq_n`` hours", ""
    "", "``s``", "write restart every ``dumpfreq_n`` seconds", ""
    "", "``s1``", "write restart once after ``dumpfreq_n`` seconds", ""
+   "", "``n``", "write restart on day ``dumpfreq_n`` of each month", ""
+   "", "``n1``", "write restart once, the first time day ``dumpfreq_n`` of a month is reached", ""
    "", "``m``", "write restart every ``dumpfreq_n`` months", ""
    "", "``m1``", "write restart once after ``dumpfreq_n`` months", ""
    "", "``y``", "write restart every ``dumpfreq_n`` years", ""

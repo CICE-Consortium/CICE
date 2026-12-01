@@ -1949,11 +1949,11 @@
             abort_list = trim(abort_list)//":25"
          endif
 
-         if (.not.(scan(dumpfreq_unit(n)(1:1),'ymdhsx1') == 1 .and. &
+         if (.not.(scan(dumpfreq_unit(n)(1:1),'ymdhsnx1') == 1 .and. &
                    (dumpfreq_unit(n)(2:2) == '1' .or. dumpfreq_unit(n)(2:2) == ' '))) then
             if (my_task == master_task) then
                write(nu_diag,*) subname//' ERROR: bad value for dumpfreq_unit: '//trim(dumpfreq_unit(n))
-               write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,x,1, optionally followed by 1'
+               write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,x,1, optionally followed by 1'
             endif
             abort_list = trim(abort_list)//":73"
          endif

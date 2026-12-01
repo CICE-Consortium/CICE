@@ -133,7 +133,7 @@
          runlen_unit = '1',        & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
          histfreq_unit(max_nstrm), & ! history output unit, 'y','m','d','h','s','n','1','x'
                                      ! ('g' is set internally for the grid file)
-         dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','s','1','x', optionally followed by 1
+         dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','s','n','1','x', optionally followed by 1
 
       character (len=char_len), public :: &
          dumpfreq_base(max_nstrm), & ! restart frequency basetime ('zero', 'init')
@@ -497,6 +497,11 @@
             endif
          case ("d")
             if (new_day   .and. mod(elapsed_days,  dumpfreq_n(ns))==0) then
+               write_restart = 1
+               if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
+            endif
+         case ("n")
+            if (new_day   .and. mday == dumpfreq_n(ns)) then
                write_restart = 1
                if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
             endif
