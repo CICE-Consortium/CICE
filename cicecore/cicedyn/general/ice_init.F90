@@ -709,10 +709,12 @@
 
          runlen_unit = lower_case(runlen_unit)
          npt_unit = lower_case(npt_unit)
-         histfreq_unit(:) = lower_case(histfreq_unit(:))
-         histfreq(:) = lower_case(histfreq(:))
-         dumpfreq_unit(:) = lower_case(dumpfreq_unit(:))
-         dumpfreq(:) = lower_case(dumpfreq(:))
+         do n = 1, max_nstrm
+            histfreq_unit(n) = lower_case(histfreq_unit(n))
+            histfreq(n) = lower_case(histfreq(n))
+            dumpfreq_unit(n) = lower_case(dumpfreq_unit(n))
+            dumpfreq(n) = lower_case(dumpfreq(n))
+         enddo
 
          ! read grid_nml
          nml_name = 'grid_nml'
