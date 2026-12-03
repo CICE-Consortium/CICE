@@ -755,6 +755,7 @@
 
       subroutine init_mass_diags
 
+      use ice_calendar, only: write_diag, write_diag_netcdf, diagnc_unit
       use ice_constants, only: field_loc_center
       use ice_domain, only: distrb_info, nblocks
       use ice_domain_size, only: n_iso, n_aero, ncat, max_blocks
@@ -776,6 +777,11 @@
          work1, work2
 
       character(len=*), parameter :: subname = '(init_mass_diags)'
+
+      ! The start of timestep values are only used by the conservation and point
+      ! diagnostics, so skip the global sums on timesteps they are not written
+      if (.not. ((write_diag .and. (print_global .or. print_points)) .or. &
+                 (write_diag_netcdf .and. diagnc_unit /= 'x'))) return
 
       call icepack_query_tracer_flags(tr_aero_out=tr_aero, tr_pond_topo_out=tr_pond_topo)
       call icepack_query_tracer_flags(tr_iso_out=tr_iso)
