@@ -89,7 +89,7 @@
           history_precision, hist_avg, history_format, history_file, incond_file, &
           history_dir, incond_dir, version_name, history_rearranger, &
           hist_suffix, history_iotasks, history_root, history_stride, &
-          histfile_freq, histfile_freq_n, history_deflate, history_chunksize, hist_time_axis
+          histfile_unit, histfile_n, history_deflate, history_chunksize, hist_time_axis
       use ice_flux, only: update_ocn_f, cpl_frazil, l_mpond_fresh
       use ice_flux, only: default_season
       use ice_flux_bgc, only: cpl_bgc
@@ -212,7 +212,7 @@
         pointer_file,   dumpfreq_unit,  dumpfreq_n,      dump_last,     &
         diagfreq_n,     diag_type,      diag_file,       history_format,&
         history_root,   history_stride, history_iotasks, history_rearranger, &
-        histfile_freq,  histfile_freq_n,hist_time_axis,                 &
+        histfile_unit,  histfile_n,hist_time_axis,                 &
         print_global,   print_points,   latpnt,          lonpnt,        &
         debug_forcing,  histfreq_unit,  histfreq_n,      hist_avg,      &
         hist_suffix,    history_deflate, history_chunksize,             &
@@ -366,8 +366,8 @@
       hist_avg(:) = .true.   ! if true, write time-averages (not snapshots)
       hist_suffix(:) = 'x'   ! appended to 'history_file' in filename when not 'x'
       history_format = 'cdf1'! history file format
-      histfile_freq(:) = 'x' ! history file frequency for different streams
-      histfile_freq_n(:) = 1 ! history file number of histfile_freq
+      histfile_unit(:) = 'x' ! history file frequency for different streams
+      histfile_n(:) = 1 ! history file number of histfile_unit
       history_root = -99     ! history iotasks, root, stride sets pes for pio
       history_stride = -99   ! history iotasks, root, stride sets pes for pio
       history_iotasks = -99  ! history iotasks, root, stride sets pes for pio
@@ -1019,8 +1019,8 @@
          call broadcast_scalar(dumpfreq_unit(n),  master_task)
          call broadcast_scalar(dumpfreq_base(n),  master_task)
          call broadcast_scalar(hist_suffix(n),    master_task)
-         call broadcast_scalar(histfile_freq(n), master_task)
-         call broadcast_scalar(histfile_freq_n(n), master_task)
+         call broadcast_scalar(histfile_unit(n), master_task)
+         call broadcast_scalar(histfile_n(n), master_task)
       enddo
       call broadcast_array(hist_avg,              master_task)
       call broadcast_array(histfreq_n,            master_task)
@@ -1954,32 +1954,32 @@
             abort_list = trim(abort_list)//":24"
          endif
 
-         if (.not.(scan(histfile_freq(n)(1:1),'ymdhx1YMDHX') == 1 .and. len_trim(histfile_freq(n)) == 1)) then
+         if (.not.(scan(histfile_unit(n)(1:1),'ymdhx1YMDHX') == 1 .and. len_trim(histfile_unit(n)) == 1)) then
             if (my_task == master_task) then
-               write(nu_diag,*) subname//' ERROR: bad value for histfile_freq, allowed values: y,m,d,h,1,x: ', &
-                                trim(histfile_freq(n))
+               write(nu_diag,*) subname//' ERROR: bad value for histfile_unit, allowed values: y,m,d,h,1,x: ', &
+                                trim(histfile_unit(n))
             endif
             abort_list = trim(abort_list)//":71"
          endif
 
-         if (histfile_freq_n(n) < 1) then
+         if (histfile_n(n) < 1) then
             if (my_task == master_task) then
-               write(nu_diag,*) subname//' ERROR: histfile_freq_n must be at least 1: ',histfile_freq_n(n)
+               write(nu_diag,*) subname//' ERROR: histfile_n must be at least 1: ',histfile_n(n)
             endif
             abort_list = trim(abort_list)//":71"
          endif
 
-         if (.not. histfile_freq_consistent(n)) then
+         if (.not. histfile_unit_consistent(n)) then
             abort_list = trim(abort_list)//":72"
          endif
 
-         if (history_format == 'binary' .and. histfile_freq(n) /= 'x' .and. histfile_freq(n) /= 'X') then
+         if (history_format == 'binary' .and. histfile_unit(n) /= 'x' .and. histfile_unit(n) /= 'X') then
             if (my_task == master_task) then
-               write(nu_diag,*) subname//' WARNING: histfile_freq not supported with binary history,'// &
+               write(nu_diag,*) subname//' WARNING: histfile_unit not supported with binary history,'// &
                                 ' one time sample per file is written for stream ',n
             endif
             ! Reset so filenames are per sample and files are not overwritten.
-            histfile_freq(n) = 'x'
+            histfile_unit(n) = 'x'
          endif
 
          if (dumpfreq_base(n) /= 'init' .and. dumpfreq_base(n) /= 'zero') then
@@ -2877,8 +2877,8 @@
          write(nu_diag,1033) ' histfreq_base    = ', histfreq_base(1:max_nstrm-1)
          write(nu_diag,1013) ' hist_avg         = ', hist_avg(1:max_nstrm-1)
          write(nu_diag,1033) ' hist_suffix      = ', hist_suffix(1:max_nstrm-1)
-         write(nu_diag,1033) ' histfile_freq    = ', histfile_freq(1:max_nstrm-1)
-         write(nu_diag,1023) ' histfile_freq_n  = ', histfile_freq_n(1:max_nstrm-1)
+         write(nu_diag,1033) ' histfile_unit    = ', histfile_unit(1:max_nstrm-1)
+         write(nu_diag,1023) ' histfile_n  = ', histfile_n(1:max_nstrm-1)
          write(nu_diag,1031) ' history_dir      = ', trim(history_dir)
          write(nu_diag,1031) ' history_file     = ', trim(history_file)
          write(nu_diag,1021) ' history_precision= ', history_precision
@@ -3132,8 +3132,8 @@
 
 !=======================================================================
 
-! Check that the history file interval of stream ns, histfile_freq and
-! histfile_freq_n, is consistent with how often samples are written,
+! Check that the history file interval of stream ns, histfile_unit and
+! histfile_n, is consistent with how often samples are written,
 ! histfreq_unit and histfreq_n.  Each file must span a whole number of sample
 ! intervals, so the file interval can be no shorter than the sample
 ! interval and every file holds the same number of samples.
@@ -3146,15 +3146,15 @@
 ! samples cannot go in timestep, hourly or daily files.
 ! Returns false, after writing an error message, if inconsistent.
 
-      logical function histfile_freq_consistent(ns)
+      logical function histfile_unit_consistent(ns)
 
       use ice_calendar, only: histfreq_unit, histfreq_n, dt
-      use ice_history_shared, only: histfile_freq, histfile_freq_n
+      use ice_history_shared, only: histfile_unit, histfile_n
 
       integer (kind=int_kind), intent(in) :: ns   ! history stream
 
       ! local variables
-      character (len=1) :: cfreq, cfile      ! histfreq_unit, histfile_freq (lower case)
+      character (len=1) :: cfreq, cfile      ! histfreq_unit, histfile_unit (lower case)
       logical (kind=log_kind) :: sfixed, ffixed ! interval has a fixed length
       real (kind=dbl_kind) :: ssec, fsec     ! sample, file interval (s)
       integer (kind=int_kind) :: smon, fmon  ! sample, file interval (months)
@@ -3162,19 +3162,19 @@
       real (kind=dbl_kind) :: tol            ! tolerance on interval ratio
       character (len=char_len_long) :: cstr  ! settings, for messages
 
-      character(len=*), parameter :: subname='(histfile_freq_consistent)'
+      character(len=*), parameter :: subname='(histfile_unit_consistent)'
 
-      histfile_freq_consistent = .true.
+      histfile_unit_consistent = .true.
 
       cfreq = histfreq_unit(ns)(1:1)
-      cfile = histfile_freq(ns)(1:1)
+      cfile = histfile_unit(ns)(1:1)
       if (cfreq >= 'A' .and. cfreq <= 'Z') cfreq = achar(iachar(cfreq) + 32)
       if (cfile >= 'A' .and. cfile <= 'Z') cfile = achar(iachar(cfile) + 32)
 
       ! One sample per file, an unused stream, or an invalid value, which
       ! is reported elsewhere.
       if (cfile == 'x' .or. cfreq == 'x' .or. cfreq == 'g') return
-      if (histfreq_n(ns) <= 0 .or. histfile_freq_n(ns) <= 0) return
+      if (histfreq_n(ns) <= 0 .or. histfile_n(ns) <= 0) return
       if (scan(cfreq,'1hdmyn') /= 1 .or. scan(cfile,'1hdmy') /= 1) return
 
       call icepack_query_parameters(secday_out=secday)
@@ -3184,43 +3184,43 @@
 
       write(cstr,'(a,i0,3a,i0,3a,i0)') 'stream ',ns, &
          ': histfreq_unit=',trim(histfreq_unit(ns)),' histfreq_n=',histfreq_n(ns), &
-         ' histfile_freq=',trim(histfile_freq(ns)),' histfile_freq_n=',histfile_freq_n(ns)
+         ' histfile_unit=',trim(histfile_unit(ns)),' histfile_n=',histfile_n(ns)
 
       sfixed = (scan(cfreq,'1hd') == 1)
       ffixed = (scan(cfile,'1hd') == 1)
       ssec = interval_sec(cfreq, histfreq_n(ns))
-      fsec = interval_sec(cfile, histfile_freq_n(ns))
+      fsec = interval_sec(cfile, histfile_n(ns))
       smon = interval_mon(cfreq, histfreq_n(ns))
-      fmon = interval_mon(cfile, histfile_freq_n(ns))
+      fmon = interval_mon(cfile, histfile_n(ns))
       tol  = 1.0e-6_dbl_kind
 
       if (sfixed .and. ffixed) then
          if (fsec < ssec*(c1 - tol)) then
-            histfile_freq_consistent = .false.
-            call error_msg('histfile_freq interval is shorter than the histfreq_unit interval')
+            histfile_unit_consistent = .false.
+            call error_msg('histfile_unit interval is shorter than the histfreq_unit interval')
          elseif (abs(fsec/ssec - real(nint(fsec/ssec),dbl_kind)) > tol) then
-            histfile_freq_consistent = .false.
-            call error_msg('histfile_freq interval is not a whole multiple of the histfreq_unit interval')
+            histfile_unit_consistent = .false.
+            call error_msg('histfile_unit interval is not a whole multiple of the histfreq_unit interval')
          endif
 
       elseif (.not. sfixed .and. .not. ffixed) then
          if (fmon < smon) then
-            histfile_freq_consistent = .false.
-            call error_msg('histfile_freq interval is shorter than the histfreq_unit interval')
+            histfile_unit_consistent = .false.
+            call error_msg('histfile_unit interval is shorter than the histfreq_unit interval')
          elseif (mod(fmon, smon) /= 0) then
-            histfile_freq_consistent = .false.
-            call error_msg('histfile_freq interval is not a whole multiple of the histfreq_unit interval')
+            histfile_unit_consistent = .false.
+            call error_msg('histfile_unit interval is not a whole multiple of the histfreq_unit interval')
          endif
 
       elseif (.not. sfixed .and. ffixed) then
-         histfile_freq_consistent = .false.
+         histfile_unit_consistent = .false.
          call error_msg('monthly or yearly samples cannot go in timestep, hourly or daily files')
 
       else  ! fixed length samples in monthly or yearly files
          if (abs(secday/ssec - real(nint(secday/ssec),dbl_kind)) > tol .or. ssec > secday*(c1 + tol)) then
             if (my_task == master_task) then
                write(nu_diag,*) subname//' WARNING: histfreq_unit interval does not divide a day,'// &
-                  ' so samples can straddle histfile_freq boundaries; each sample goes in'// &
+                  ' so samples can straddle histfile_unit boundaries; each sample goes in'// &
                   ' the file containing the end of its interval'
                write(nu_diag,*) subname//' WARNING:   '//trim(cstr)
             endif
@@ -3270,7 +3270,7 @@
          endif
          end subroutine error_msg
 
-      end function histfile_freq_consistent
+      end function histfile_unit_consistent
 
 !=======================================================================
 

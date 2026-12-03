@@ -37,7 +37,7 @@
 
       private
       public :: define_hist_field, accum_hist_field, icefields_nml, construct_filename, ice_brine_density, &
-                get_histfile_freq_period
+                get_histfile_period
 
       integer (kind=int_kind), public :: history_precision
 
@@ -64,16 +64,16 @@
          hist_suffix(max_nstrm)  ! appended to history_file in filename
 
       character (len=char_len), public :: &
-         histfile_freq(max_nstrm)    ! 'x','1','h','d','m','y', same as histfreq_unit.
+         histfile_unit(max_nstrm)    ! 'x','1','h','d','m','y', same as histfreq_unit.
                                      ! A new history file is started every
-                                     ! histfile_freq_n timesteps, hours, days,
+                                     ! histfile_n timesteps, hours, days,
                                      ! months or years; 'x' for one sample
                                      ! per file.  This groups samples into
                                      ! files and does not change how often a
                                      ! sample is written, which is histfreq.
 
       integer (kind=int_kind), public :: &
-         histfile_freq_n(max_nstrm)  ! number of histfile_freq intervals
+         histfile_n(max_nstrm)  ! number of histfile_unit intervals
                                      ! in each history file
 
       integer (kind=int_kind), public :: &
@@ -793,12 +793,12 @@
 
 !=======================================================================
 ! Identify the history file a time sample of stream ns belongs in, based
-! on histfile_freq(ns) and histfile_freq_n(ns).
+! on histfile_unit(ns) and histfile_n(ns).
 !
-! lperiod is the number of whole histfile_freq_n intervals of histfile_freq
+! lperiod is the number of whole histfile_n intervals of histfile_unit
 ! (timesteps, hours, days, months or years) elapsed since the histfreq_base
 ! reference time.  A new file is started when it changes.  It is -1 for
-! histfile_freq = 'x', so every sample gets its own file.
+! histfile_unit = 'x', so every sample gets its own file.
 !
 ! An average is written on the timestep after the last one it covers, so
 ! except for timestep and hourly streams an averaged sample counts towards
@@ -808,7 +808,7 @@
 ! to show that the interval has changed.  Instantaneous, hourly and
 ! timestep samples count towards the current time and period_ends is false.
 
-      subroutine get_histfile_freq_period(ns, lperiod, period_ends)
+      subroutine get_histfile_period(ns, lperiod, period_ends)
 
       use ice_calendar, only: myear, mmonth, mday, msec, istep1, dt, &
                               histfreq_unit, histfreq_base, year_init, month_init, &
@@ -825,12 +825,12 @@
       logical (kind=log_kind) :: lagged   ! sample counts towards one step earlier
       character (len=1) :: cfreq
 
-      character(len=*), parameter :: subname = '(get_histfile_freq_period)'
+      character(len=*), parameter :: subname = '(get_histfile_period)'
 
       lperiod = -1
       period_ends = .false.
 
-      cfreq = histfile_freq(ns)(1:1)
+      cfreq = histfile_unit(ns)(1:1)
       if (cfreq == 'x' .or. cfreq == 'X') return
 
       lagged = hist_avg(ns) .and. histfreq_unit(ns) /= '1' .and. &
@@ -881,20 +881,20 @@
          case ('1')
             period_index = astep
          case default
-            write(nu_diag,*) subname,' ERROR: unknown histfile_freq ',trim(histfile_freq(ns))
-            call abort_ice(subname//' ERROR: unknown histfile_freq '//trim(histfile_freq(ns)), &
+            write(nu_diag,*) subname,' ERROR: unknown histfile_unit ',trim(histfile_unit(ns))
+            call abort_ice(subname//' ERROR: unknown histfile_unit '//trim(histfile_unit(ns)), &
                            file=__FILE__, line=__LINE__)
             period_index = -1
          end select
 
          ! Floor division so a sample just before the reference time does not
          ! land in the same file as one just after it.
-         period_index = (period_index - modulo(period_index, histfile_freq_n(ns))) &
-                        / histfile_freq_n(ns)
+         period_index = (period_index - modulo(period_index, histfile_n(ns))) &
+                        / histfile_n(ns)
 
          end function period_index
 
-      end subroutine get_histfile_freq_period
+      end subroutine get_histfile_period
 
 !=======================================================================
 
@@ -916,8 +916,8 @@
       character (len=char_len) :: cstream, loption
       character (len=5) :: cinst          ! '_inst' for instantaneous streams
       character (len=char_len) :: cfreqn  ! '_' histfreq_n histfreq_unit, e.g. '_1d'
-      character (len=1) :: cfile, cfreq   ! histfile_freq, histfreq_unit (lower case)
-      logical (kind=log_kind) :: multi_sample ! file holds a histfile_freq interval
+      character (len=1) :: cfile, cfreq   ! histfile_unit, histfreq_unit (lower case)
+      logical (kind=log_kind) :: multi_sample ! file holds a histfile_unit interval
       character (len=char_len_long), save :: ncfile_last(max_nstrm) = 'UnDefineD'
       character(len=*), parameter :: subname = '(construct_filename)'
 
@@ -966,12 +966,12 @@
               endif
            endif
 
-           ! A file that groups several samples, because histfile_freq and
-           ! histfile_freq_n differ from histfreq_unit and histfreq_n, is named
-           ! for the histfile_freq interval it holds rather than for a single
+           ! A file that groups several samples, because histfile_unit and
+           ! histfile_n differ from histfreq_unit and histfreq_n, is named
+           ! for the histfile_unit interval it holds rather than for a single
            ! sample.  The date is that of the first sample in the file, the
-           ! one that creates it, given to the precision of histfile_freq.
-           cfile = histfile_freq(ns)(1:1)
+           ! one that creates it, given to the precision of histfile_unit.
+           cfile = histfile_unit(ns)(1:1)
            cfreq = histfreq_unit(ns)(1:1)
            if (cfile == 'X') cfile = 'x'
            if (cfile == 'Y') cfile = 'y'
@@ -979,7 +979,7 @@
            if (cfile == 'D') cfile = 'd'
            if (cfile == 'H') cfile = 'h'
            multi_sample = cfile /= 'x' .and. cfreq /= 'g' .and. &
-                          (cfile /= cfreq .or. histfile_freq_n(ns) /= histfreq_n(ns))
+                          (cfile /= cfreq .or. histfile_n(ns) /= histfreq_n(ns))
 
            cinst = ''
            if (.not. hist_avg(ns)) cinst = '_inst'
