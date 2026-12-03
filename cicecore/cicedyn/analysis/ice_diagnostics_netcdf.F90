@@ -1,7 +1,7 @@
 !=======================================================================
 
-! Hemispheric diagnostics written to a netcdf file at diag_netcdf_freq, as time
-! averages over each interval (diag_netcdf_avg) or instantaneous values.
+! Hemispheric diagnostics written to a netcdf file at diagnc_unit, as time
+! averages over each interval (diagnc_avg) or instantaneous values.
 !
 ! The diagnostics are global sums or maxima of per grid cell values, using the
 ! same global reductions (and bfbflag) as the diagnostic log.  For time averages
@@ -30,7 +30,7 @@
       public :: diag_netcdf_step
 
       logical (kind=log_kind), public :: &
-         diag_netcdf_avg      ! if true, time averages, otherwise instantaneous values
+         diagnc_avg      ! if true, time averages, otherwise instantaneous values
 
       ! accumulation for time averages
       real (kind=dbl_kind), dimension(:,:,:,:), allocatable :: &
@@ -78,17 +78,17 @@
 
 ! Hemispheric netcdf diagnostics for this timestep, called every timestep
 ! from the drivers.  Accumulates time averages and writes a record at
-! diag_netcdf_freq (write_diag_netcdf).
+! diagnc_unit (write_diag_netcdf).
 
       subroutine diag_netcdf_step
 
-      use ice_calendar, only: write_diag_netcdf, diag_netcdf_freq, write_histrest, write_restart
+      use ice_calendar, only: write_diag_netcdf, diagnc_unit, write_histrest, write_restart
 
       character(len=*), parameter :: subname = '(diag_netcdf_step)'
 
-      if (diag_netcdf_freq == 'x') return
+      if (diagnc_unit == 'x') return
 
-      if (diag_netcdf_avg) call accum_ncdiag()
+      if (diagnc_avg) call accum_ncdiag()
 
       if (write_diag_netcdf) then
          call compute_ncdiag()     ! global reductions on all tasks
@@ -96,7 +96,7 @@
       endif
 
       ! restart the averaging, with the history restarts
-      if (diag_netcdf_avg .and. write_histrest .and. write_restart == 1) &
+      if (diagnc_avg .and. write_histrest .and. write_restart == 1) &
          call write_ncdiag_restart()
 
       end subroutine diag_netcdf_step
@@ -213,7 +213,7 @@
       if (.not. hdiag_initialized) call init_hdiag()
 
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
-      if (diag_netcdf_avg) then
+      if (diagnc_avg) then
          if (nacc_steps == 0) then
             call abort_ice(subname//' ERROR: no accumulated diagnostics', &
                file=__FILE__, line=__LINE__)
@@ -346,7 +346,7 @@
          enddo
 
          ! changes and errors over the last timestep, instantaneous only
-         if (.not. diag_netcdf_avg) then
+         if (.not. diagnc_avg) then
             call add_ncdiag('total_mass_change_nh', 'total_mass_change_sh', &
                             'change in total mass over the timestep', 'kg', budget_n%delmi, budget_s%delmi, '', '')
             call add_ncdiag('water_flux_err_nh', 'water_flux_err_sh', &
@@ -382,7 +382,7 @@
          endif
       endif
 
-      if (diag_netcdf_avg) then
+      if (diagnc_avg) then
          ncdiag_time_beg = acc_time_beg
          call reset_ncdiag()
       endif
@@ -495,7 +495,7 @@
 
       ! filename, _avg for time averages or _inst for instantaneous values,
       ! as for history files
-      if (diag_netcdf_avg) then
+      if (diagnc_avg) then
          ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_avg.nc'
       else
          ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_inst.nc'
@@ -524,7 +524,7 @@
          status = nf90_def_dim(ncid, 'time', nf90_unlimited, timid)
          call ice_check_nc(status, subname//' ERROR: defining dim time', &
                            file=__FILE__, line=__LINE__)
-         if (diag_netcdf_avg) then
+         if (diagnc_avg) then
             status = nf90_def_dim(ncid, 'nbnd', 2, bndid)
             call ice_check_nc(status, subname//' ERROR: defining dim nbnd', &
                               file=__FILE__, line=__LINE__)
@@ -571,7 +571,7 @@
                               file=__FILE__, line=__LINE__)
          endif
 
-         if (diag_netcdf_avg) then
+         if (diagnc_avg) then
             status = nf90_put_att(ncid, varid, 'bounds', 'time_bounds')
             call ice_check_nc(status, subname//' ERROR: defining att bounds time', &
                               file=__FILE__, line=__LINE__)
@@ -627,12 +627,12 @@
          status = nf90_put_att(ncid, nf90_global, 'title', 'CICE hemispheric diagnostics')
          call ice_check_nc(status, subname//' ERROR: defining global att title', &
                            file=__FILE__, line=__LINE__)
-         if (diag_netcdf_avg) then
+         if (diagnc_avg) then
             status = nf90_put_att(ncid, nf90_global, 'comment', &
-                                  'time averages (or maxima) over each diagfreq interval')
+                                  'time averages (or maxima) over each diagnc_n diagnc_unit interval')
          else
             status = nf90_put_att(ncid, nf90_global, 'comment', &
-                                  'instantaneous values at diagfreq, as written to the diagnostic log')
+                                  'instantaneous values every diagnc_n diagnc_unit, as written to the diagnostic log')
          endif
          call ice_check_nc(status, subname//' ERROR: defining global att comment', &
                            file=__FILE__, line=__LINE__)
@@ -708,7 +708,7 @@
       call ice_check_nc(status, subname//' ERROR: writing time', &
                         file=__FILE__, line=__LINE__)
 
-      if (diag_netcdf_avg) then
+      if (diagnc_avg) then
          status = nf90_inq_varid(ncid, 'time_bounds', varid)
          call ice_check_nc(status, subname//' ERROR: getting varid for time_bounds', &
                            file=__FILE__, line=__LINE__)

@@ -1592,7 +1592,7 @@
       use ice_domain_size, only: max_blocks, n_iso, n_aero
       use ice_global_reductions, only: global_sum
       use ice_grid, only: tarean, tareas
-      use ice_calendar, only: diag_netcdf_freq
+      use ice_calendar, only: diagnc_unit
 
       integer (kind=int_kind) :: &
          n                 ! tracer index
@@ -1625,7 +1625,7 @@
       n_hdiag = n_hdiag_core
 
       ! conservation diagnostics for the log (print_global) and always for netcdf
-      hdiag_global_on = print_global .or. diag_netcdf_freq /= 'x'
+      hdiag_global_on = print_global .or. diagnc_unit /= 'x'
 
       ! a hemisphere without grid cells (e.g. regional domains) is written as missing
       work1(:,:,:) = c1

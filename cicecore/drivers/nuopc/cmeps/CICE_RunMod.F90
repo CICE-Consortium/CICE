@@ -112,7 +112,7 @@
       use ice_boundary, only: ice_HaloUpdate
       use ice_calendar, only: dt, dt_dyn, ndtd, write_diag, write_restart
       use ice_calendar, only: idate, myear, mmonth, mday, msec, timesecs
-      use ice_calendar, only: calendar_sec2hms, write_history, nstreams, histfreq
+      use ice_calendar, only: calendar_sec2hms, write_history, nstreams, histfreq_unit
       use ice_diagnostics, only: init_mass_diags, runtime_diags, debug_model, debug_ice
       use ice_diagnostics_bgc, only: hbrine_diags, bgc_diags
       use ice_diagnostics_netcdf, only: diag_netcdf_step
@@ -400,7 +400,7 @@
          call ice_timer_stop(timer_readwrite)  ! reading/writing
          if (my_task == master_task) then
             do ns = 1,nstreams
-               if (write_history(ns) .and. histfreq(ns) .eq. 'h') then
+               if (write_history(ns) .and. histfreq_unit(ns) .eq. 'h') then
                   call calendar_sec2hms(msec,hh,mm,ss)
                   write(logmsg,'(6(i4,2x))')myear,mmonth,mday,hh,mm,ss
                   call ufs_logfhour(trim(logmsg),timesecs/c3600)
