@@ -1,0 +1,3 @@
+diagnc_unit    = '1'
+diagnc_n       = 1
+diagnc_avg     = .false.

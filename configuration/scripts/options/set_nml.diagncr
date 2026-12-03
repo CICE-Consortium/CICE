@@ -1,0 +1,5 @@
+diagfreq_n     = 12
+diagfreq_unit  = '1'
+diagnc_unit    = 'd'
+diagnc_n       = 3
+write_histrest = .true.
