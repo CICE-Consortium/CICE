@@ -7,14 +7,16 @@
 !   divu, shear, vort, sig1, sig2, sigP, trsig, mlt_onset,
 !   frz_onset, hisnap, aisnap
 !
-! Options for histfreq: '1','h','d','m','y','x', where x means that
-!   output stream will not be used (recommended for efficiency).
+! Options for histfreq_unit: '1','s','h','d','m','y','n','x', where n means
+!   day histfreq_n of each month and x means that the output stream will
+!   not be used (recommended for efficiency).  'g' is not a namelist
+!   option, it is set internally for the grid file when grid_outfile is true.
 ! histfreq_n can be any nonnegative integer, where 0 means that the
-!   corresponding histfreq frequency will not be used.
-! The flags (f_<field>) can be set to '1','h','d','m','y' or 'x', where
-!   n means the field will not be written.  To output the same field at
+!   corresponding histfreq_unit frequency will not be used.
+! The flags (f_<field>) can be set to '1','s','h','d','m','y','n' or 'x', where
+!   x means the field will not be written.  To output the same field at
 !   more than one frequency, for instance monthy and daily, set
-!   f_<field> = 'md'.
+!   f_<field> = 'md'.  histfreq_unit and the flags accept upper or lower case.
 !
 ! authors Tony Craig and Bruce Briegleb, NCAR
 !         Elizabeth C. Hunke and William H. Lipscomb, LANL
@@ -62,7 +64,7 @@
          hist_suffix(max_nstrm)  ! appended to history_file in filename
 
       character (len=char_len), public :: &
-         histfile_freq(max_nstrm)    ! 'x','1','h','d','m','y', same as histfreq.
+         histfile_freq(max_nstrm)    ! 'x','1','h','d','m','y', same as histfreq_unit.
                                      ! A new history file is started every
                                      ! histfile_freq_n timesteps, hours, days,
                                      ! months or years; 'x' for one sample
@@ -207,7 +209,7 @@
          estr2D  = 'ELON ELAT time'          ! vcoord for E cell, 2D
 
       !---------------------------------------------------------------
-      ! flags: write to output file if true or histfreq value
+      ! flags: write to output file if true or histfreq_unit value
       !---------------------------------------------------------------
 
       logical (kind=log_kind), public :: &
@@ -809,7 +811,7 @@
       subroutine get_histfile_freq_period(ns, lperiod, period_ends)
 
       use ice_calendar, only: myear, mmonth, mday, msec, istep1, dt, &
-                              histfreq, histfreq_base, year_init, month_init, &
+                              histfreq_unit, histfreq_base, year_init, month_init, &
                               day_init, months_per_year, hours_per_day, &
                               seconds_per_hour, compute_days_between, update_date
 
@@ -831,8 +833,8 @@
       cfreq = histfile_freq(ns)(1:1)
       if (cfreq == 'x' .or. cfreq == 'X') return
 
-      lagged = hist_avg(ns) .and. histfreq(ns) /= '1' .and. &
-               histfreq(ns) /= 'h' .and. histfreq(ns) /= 'H'
+      lagged = hist_avg(ns) .and. histfreq_unit(ns) /= '1' .and. &
+               histfreq_unit(ns) /= 'h' .and. histfreq_unit(ns) /= 'H'
 
       nperiod = period_index(myear, mmonth, mday, msec, istep1)
       lperiod = nperiod
@@ -899,7 +901,7 @@
       subroutine construct_filename(ncfile,suffix,ns,option)
 
       use ice_calendar, only: msec, myear, mmonth, daymo,  &
-                              mday, write_ic, histfreq, histfreq_n, &
+                              mday, write_ic, histfreq_unit, histfreq_n, &
                               new_year, new_month, new_day, &
                               dt
       use ice_restart_shared, only: lenstr
@@ -913,8 +915,8 @@
       integer (kind=int_kind) :: n
       character (len=char_len) :: cstream, loption
       character (len=5) :: cinst          ! '_inst' for instantaneous streams
-      character (len=char_len) :: cfreqn  ! '_' histfreq_n histfreq, e.g. '_1d'
-      character (len=1) :: cfile, cfreq   ! histfile_freq, histfreq (lower case)
+      character (len=char_len) :: cfreqn  ! '_' histfreq_n histfreq_unit, e.g. '_1d'
+      character (len=1) :: cfile, cfreq   ! histfile_freq, histfreq_unit (lower case)
       logical (kind=log_kind) :: multi_sample ! file holds a histfile_freq interval
       character (len=char_len_long), save :: ncfile_last(max_nstrm) = 'UnDefineD'
       character(len=*), parameter :: subname = '(construct_filename)'
@@ -944,12 +946,13 @@
 
         elseif (loption == 'histrest') then
            write(ncfile,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
-                 history_file(1:lenstr(history_file))//trim(cstream)//'_r'//trim(histfreq(ns))//'.', &
+                 history_file(1:lenstr(history_file))//trim(cstream)//'_r'//trim(histfreq_unit(ns))//'.', &
                  iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
         else
 
            if (hist_avg(ns)) then
-              if (histfreq(ns) == '1' .or. histfreq(ns) == 'h'.or.histfreq(ns) == 'H') then
+              if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h' .or. &
+                  histfreq_unit(ns) == 's') then
                  ! do nothing
               elseif (new_year) then
                  iyear = iyear - 1
@@ -964,32 +967,28 @@
            endif
 
            ! A file that groups several samples, because histfile_freq and
-           ! histfile_freq_n differ from histfreq and histfreq_n, is named
+           ! histfile_freq_n differ from histfreq_unit and histfreq_n, is named
            ! for the histfile_freq interval it holds rather than for a single
            ! sample.  The date is that of the first sample in the file, the
            ! one that creates it, given to the precision of histfile_freq.
            cfile = histfile_freq(ns)(1:1)
-           cfreq = histfreq(ns)(1:1)
+           cfreq = histfreq_unit(ns)(1:1)
            if (cfile == 'X') cfile = 'x'
            if (cfile == 'Y') cfile = 'y'
            if (cfile == 'M') cfile = 'm'
            if (cfile == 'D') cfile = 'd'
            if (cfile == 'H') cfile = 'h'
-           if (cfreq == 'Y') cfreq = 'y'
-           if (cfreq == 'M') cfreq = 'm'
-           if (cfreq == 'D') cfreq = 'd'
-           if (cfreq == 'H') cfreq = 'h'
            multi_sample = cfile /= 'x' .and. cfreq /= 'g' .and. &
                           (cfile /= cfreq .or. histfile_freq_n(ns) /= histfreq_n(ns))
 
            cinst = ''
            if (.not. hist_avg(ns)) cinst = '_inst'
 
-           ! Add the sample interval, histfreq_n and histfreq, to the stream
+           ! Add the sample interval, histfreq_n and histfreq_unit, to the stream
            ! name so it is clear what each grouped file holds, e.g. _1d for
            ! daily samples or _6h for six-hourly samples.
            if (multi_sample) then
-              write(cfreqn,'(a,i0,a)') '_',histfreq_n(ns),trim(histfreq(ns))
+              write(cfreqn,'(a,i0,a)') '_',histfreq_n(ns),trim(histfreq_unit(ns))
               cstream = trim(cstream)//trim(cfreqn)
            endif
 
@@ -1014,38 +1013,42 @@
               end select
 
            elseif (hist_avg(ns)) then    ! write averaged data
-              if (histfreq(ns) == '1' .and. histfreq_n(ns) == 1)  then ! timestep
+              if (histfreq_unit(ns) == '1' .and. histfreq_n(ns) == 1)  then ! timestep
                  write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'_inst.', &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
-              elseif (histfreq(ns) == '1' .and. histfreq_n(ns) > 1)  then ! timestep
+              elseif (histfreq_unit(ns) == '1' .and. histfreq_n(ns) > 1)  then ! timestep
                  write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'.', &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
-              elseif (histfreq(ns) == 'h'.or.histfreq(ns) == 'H') then ! hourly
+              elseif (histfreq_unit(ns) == 's') then ! seconds
+                 write(ncfile,'(a,a,i0,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
+                       history_file(1:lenstr(history_file))//trim(cstream),'_', &
+                       histfreq_n(ns),'s.',iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
+              elseif (histfreq_unit(ns) == 'h') then ! hourly
                  write(ncfile,'(a,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'_', &
                        histfreq_n(ns),'h.',iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
-              elseif (histfreq(ns) == 'd'.or.histfreq(ns) == 'D') then ! daily
+              elseif (histfreq_unit(ns) == 'd') then ! daily
                  write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'.', &
                        iyear,'-',imonth,'-',iday,'.',trim(suffix)
-              elseif (histfreq(ns) == 'm'.or.histfreq(ns) == 'M') then ! monthly
+              elseif (histfreq_unit(ns) == 'm') then ! monthly
                  write(ncfile,'(a,a,i4.4,a,i2.2,a,a)')  &
                        history_file(1:lenstr(history_file))//trim(cstream),'.', &
                        iyear,'-',imonth,'.',trim(suffix)
-              elseif (histfreq(ns) == 'y'.or.histfreq(ns) == 'Y') then ! yearly
+              elseif (histfreq_unit(ns) == 'y') then ! yearly
                  write(ncfile,'(a,a,i4.4,a,a)') &
                        history_file(1:lenstr(history_file))//trim(cstream),'.', &
                        iyear,'.',trim(suffix)
-              elseif (histfreq(ns) == 'g') then
+              elseif (histfreq_unit(ns) == 'g') then
                  write(ncfile,'(a,a,a,a)')  &
                        history_file(1:lenstr(history_file)),'_grid', &
                        '.',trim(suffix)
               endif
 
            else                     ! instantaneous
-              if (histfreq(ns) == 'g') then
+              if (histfreq_unit(ns) == 'g') then
                  write(ncfile,'(a,a,a,a)')  &
                        history_file(1:lenstr(history_file)),'_grid', &
                        '.',trim(suffix)
@@ -1092,7 +1095,7 @@
                                    vdesc, vcomment, cona, conb, &
                                    ns, vhistfreq, avg_ice_present, mask_ice_free_points)
 
-      use ice_calendar, only: histfreq, histfreq_n
+      use ice_calendar, only: histfreq_unit, histfreq_n
 
       integer (int_kind), dimension(:), intent(out) :: &  ! max_nstrm
          id                ! location in avail_fields array for use in
@@ -1141,15 +1144,20 @@
       if(present(avg_ice_present)) l_avg_ice_present = avg_ice_present
       if(present(mask_ice_free_points)) l_mask_ice_free_points = mask_ice_free_points
 
-      if (histfreq(ns) == 'x') then
-         call abort_ice(subname//' ERROR: define_hist_fields has histfreq x')
+      if (histfreq_unit(ns) == 'x') then
+         call abort_ice(subname//' ERROR: define_hist_fields has histfreq_unit x')
       endif
 
       if (ns == 1) id(:) = 0
       lenf = len(trim(vhistfreq))
 
+      if (verify(vhistfreq(1:lenf), '1shdmynx') /= 0) then
+         call abort_ice(subname//' ERROR: f_' // trim(vname) // ' = ' // trim(vhistfreq) // &
+            ', allowed values: 1,s,h,d,m,y,n,x', file=__FILE__, line=__LINE__)
+      endif
+
       do ns1 = 1, lenf
-         if (vhistfreq(ns1:ns1) == histfreq(ns)) then
+         if (vhistfreq(ns1:ns1) == histfreq_unit(ns)) then
 
             if (ns1 > 1 .and. index(vhistfreq(1:ns1-1),'x') /= 0) then
                call abort_ice(subname//' ERROR: history frequency variable f_' // vname // ' can''t contain ''x'' along with active frequencies')

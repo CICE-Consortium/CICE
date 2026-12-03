@@ -47,7 +47,7 @@
       subroutine init_restart_read(ice_ic)
 
       use ice_calendar, only: msec, mmonth, mday, myear, &
-                             istep0, istep1, npt
+                             istep0, istep1
       use ice_domain_size, only: max_nstrm
       use ice_history_write, only: ice_hist_state_set
 
@@ -156,11 +156,6 @@
       enddo
 
       istep1 = istep0
-
-      ! if runid is bering then need to correct npt for istep0
-      if (trim(runid) == 'bering') then
-         npt = npt - istep0
-      endif
 #else
       call abort_ice(subname//' ERROR: USE_NETCDF cpp not defined for '//trim(ice_ic), &
           file=__FILE__, line=__LINE__)
