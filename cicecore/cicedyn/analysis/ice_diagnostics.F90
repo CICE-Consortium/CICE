@@ -29,7 +29,7 @@
       private
       public :: runtime_diags, init_mass_diags, init_diags, debug_ice, &
                 print_state, diagnostic_abort, &
-                init_hdiag, hdiag_cell_values, hdiag_reduce, hdiag_derived, hdiag_global
+                init_hdiag, hdiag_values_cell, hdiag_reduce, hdiag_derived, hdiag_hemisphere
 
       ! diagnostic output file
       character (len=char_len), public :: diag_file
@@ -77,20 +77,20 @@
       !
       ! The conservation diagnostics (and pond volume) are added when they are
       ! used, for the log (print_global) or netcdf, and the conservation budgets
-      ! are derived in hdiag_global.
+      ! are derived in hdiag_hemisphere.
       !
       ! To add a diagnostic:
       !   1. add an index hd_* below, and for an optional diagnostic add it in
       !      init_hdiag with add_hdiag
       !   2. set its names, units and reduction in init_hdiag
-      !   3. compute its per grid cell value in hdiag_cell_values
+      !   3. compute its per grid cell value in hdiag_values_cell
       !-----------------------------------------------------------------
 
       integer (kind=int_kind), parameter, public :: &
          hd_aice   = 1   , & ! sea-ice area
          hd_extent = 2   , & ! sea-ice extent
          hd_vice   = 3   , & ! sea-ice volume
-         hd_vsno    = 4   , & ! snow volume, netcdf snow mass
+         hd_vsno   = 4   , & ! snow volume, netcdf snow mass
          hd_ke     = 5   , & ! kinetic energy
          hd_albn   = 6   , & ! albedo numerator, for derived albedo
          hd_albd   = 7   , & ! albedo denominator, for derived albedo
@@ -150,11 +150,11 @@
       end type hdiag_field
 
       type (hdiag_field), dimension(:), allocatable, public :: &
-         hdiag               ! per grid cell diagnostics
+         hdiag               ! metadata for each hemispheric diagnostic, indexed by hd_*
 
-      ! conservation diagnostics for one hemisphere, see hdiag_global.
+      ! conservation diagnostics for one hemisphere, see hdiag_hemisphere.
       ! Water, salt and isotope/aerosol fluxes are amounts in one timestep.
-      type, public :: hdiag_global_values
+      type, public :: hdiag_hemisphere_values
          real (kind=dbl_kind) :: &
             rn, sn, evp, frz, spond, sfresh, & ! water fluxes (kg in dt)
             mice, msnw, mpnd, mtot,          & ! ice, snow, pond and total mass (kg)
@@ -168,7 +168,7 @@
             fisoa, fisoo, isotot, isor, isomx  ! isotope fluxes (kg in dt), total, error, max
          real (kind=dbl_kind), dimension(icepack_max_aero) :: &
             faeroa, faeroo, aerotot, aerr, aeromx ! aerosol fluxes (kg in dt), total, error, max
-      end type hdiag_global_values
+      end type hdiag_hemisphere_values
 
       logical (kind=log_kind), public :: &
          hdiag_initialized = .false., & ! hdiag has been initialized
@@ -307,7 +307,7 @@
       real (kind=dbl_kind), dimension(n_hdiag) :: &
          hdiag_n, hdiag_s  ! hemispheric diagnostics, northern and southern hemisphere
 
-      type (hdiag_global_values) :: &
+      type (hdiag_hemisphere_values) :: &
          budget_n, budget_s  ! print_global diagnostics, northern and southern hemisphere
 
       character(len=*), parameter :: subname = '(runtime_diags)'
@@ -340,7 +340,7 @@
       ! hemispheric diagnostics also written to netcdf (hdiag_reduce)
       if (.not. hdiag_initialized) call init_hdiag()
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
-      call hdiag_cell_values(hdiag_fld)
+      call hdiag_values_cell(hdiag_fld)
       call hdiag_reduce(hdiag_fld, c1, hdiag_n, hdiag_s)
       deallocate(hdiag_fld)
 
@@ -392,8 +392,8 @@
 
       if (print_global) then
          ! conservation diagnostics, the same as the netcdf diagnostics
-         call hdiag_global(hdiag_n, 1, dt, budget_n)
-         call hdiag_global(hdiag_s, 2, dt, budget_s)
+         call hdiag_hemisphere(hdiag_n, 1, dt, budget_n)
+         call hdiag_hemisphere(hdiag_s, 2, dt, budget_s)
       endif                     ! print_global
 
       if (print_points) then
@@ -1656,7 +1656,7 @@
       call def_hdiag(hd_pmax, 'ice_strength_max_nh', 'ice_strength_max_sh', &
                       'max ice strength', 'kN/m', 'max', 1.0e-3_dbl_kind)
 
-      ! optional diagnostics, used for the conservation budgets (hdiag_global)
+      ! optional diagnostics, used for the conservation budgets (hdiag_hemisphere)
       if (tr_pond_topo) call add_hdiag(hd_ptot, 'pond_volume', 'total pond volume', 'm^3', 'sum')
       if (hdiag_global_on) then
          call add_hdiag(hd_etot  , 'total_energy'    , 'total ice and snow energy', 'J'  , 'sum')
@@ -1703,7 +1703,7 @@
 !=======================================================================
 
 ! Add an optional per grid cell hemispheric diagnostic, used for the
-! conservation budgets.  The netcdf output is from hdiag_global, not directly.
+! conservation budgets.  The netcdf output is from hdiag_hemisphere, not directly.
 
       subroutine add_hdiag(k, vname, lname, units, reduce)
 
@@ -1780,7 +1780,7 @@
 ! Values to be summed are per unit area; they are multiplied by the cell
 ! area when reduced.
 
-      subroutine hdiag_cell_values(hdiag_fld)
+      subroutine hdiag_values_cell(hdiag_fld)
 
       use ice_calendar, only: dt
       use ice_domain, only: nblocks
@@ -1810,7 +1810,7 @@
       real (kind=dbl_kind), dimension (nx_block,ny_block,max_blocks) :: &
          work1, work2      ! temporary
 
-      character(len=*), parameter :: subname = '(hdiag_cell_values)'
+      character(len=*), parameter :: subname = '(hdiag_values_cell)'
 
       call icepack_query_parameters(puny_out=puny, rhoi_out=rhoi, ktherm_out=ktherm, &
            calc_Tsfc_out=calc_Tsfc, &
@@ -1997,7 +1997,7 @@
          hdiag_fld(:,:,:,hd_aeromx(n)) = work1(:,:,:)
       enddo
 
-      end subroutine hdiag_cell_values
+      end subroutine hdiag_values_cell
 
 !=======================================================================
 ! Reduce the per grid cell hemispheric diagnostics to a value for each
@@ -2093,7 +2093,7 @@
 ! from the start of the timestep (init_mass_diags), so are only meaningful
 ! for instantaneous values.
 
-      subroutine hdiag_global(val, hemi, dt, budget)
+      subroutine hdiag_hemisphere(val, hemi, dt, budget)
 
       use ice_constants, only: p001
       use ice_domain_size, only: n_iso, n_aero
@@ -2108,7 +2108,7 @@
       real (kind=dbl_kind), intent(in) :: &
          dt                ! time step
 
-      type (hdiag_global_values), intent(out) :: &
+      type (hdiag_hemisphere_values), intent(out) :: &
          budget            ! conservation budget
 
       ! local variables
@@ -2129,7 +2129,7 @@
       character (len=char_len) :: &
          saltflux_option
 
-      character(len=*), parameter :: subname = '(hdiag_global)'
+      character(len=*), parameter :: subname = '(hdiag_hemisphere)'
 
       call icepack_query_parameters(rhoi_out=rhoi, rhos_out=rhos, rhofresh_out=rhofresh, &
            lfresh_out=Lfresh, lvap_out=Lvap, ice_ref_salinity_out=ice_ref_salinity, &
@@ -2283,7 +2283,7 @@
                    / (budget%aerotot(n) + c1)
       enddo
 
-      end subroutine hdiag_global
+      end subroutine hdiag_hemisphere
 
 !=======================================================================
 

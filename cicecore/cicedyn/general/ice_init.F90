@@ -349,7 +349,7 @@
       npt_unit = ' '         ! deprecated, runlen_unit
       npt = -99              ! deprecated, runlen_n
       diagfreq = -99         ! deprecated, diagfreq_n
-      diagfreq_unit = '1'    ! units of diagfreq_n 'y', 'm', 'd', 'h', 's', '1'
+      diagfreq_unit = '1'    ! units of diagfreq_n 'y', 'm', 'd', 'n', 'h', 's', '1'
       diagnc_unit = 'x'      ! netcdf hemispheric diagnostics frequency unit, 'x' off
       diagnc_n = 1           ! netcdf hemispheric diagnostics frequency count
       diagnc_avg = .true.    ! if true, netcdf diagnostics are time averages
@@ -1387,7 +1387,8 @@
 
       if (diagfreq_unit /= 'y' .and. diagfreq_unit /= 'm' .and. &
           diagfreq_unit /= 'd' .and. diagfreq_unit /= 'h' .and. &
-          diagfreq_unit /= 's' .and. diagfreq_unit /= '1') then
+          diagfreq_unit /= 's' .and. diagfreq_unit /= 'n' .and. &
+          diagfreq_unit /= '1') then
          if (my_task == master_task) then
             write(nu_diag,*) subname//' ERROR: diagfreq_unit unknown = ',trim(diagfreq_unit)
          endif
@@ -1396,7 +1397,7 @@
 
       if (diagnc_unit /= 'y' .and. diagnc_unit /= 'm' .and. &
           diagnc_unit /= 'd' .and. diagnc_unit /= 'h' .and. &
-          diagnc_unit /= 's' .and. diagnc_unit /= '1' .and. &
+          diagnc_unit /= 's' .and. diagnc_unit /= 'n' .and. diagnc_unit /= '1' .and. &
           diagnc_unit /= 'x') then
          if (my_task == master_task) then
             write(nu_diag,*) subname//' ERROR: diagnc_unit unknown = ',trim(diagnc_unit)

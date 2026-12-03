@@ -16,10 +16,21 @@
       use ice_blocks, only: nx_block, ny_block
       use ice_communicate, only: my_task, master_task
       use ice_constants, only: c0, c1
-      use ice_diagnostics, only: hdiag, n_hdiag, hdiag_initialized, hdiag_hemi, &
-          init_hdiag, hdiag_cell_values, hdiag_reduce, hdiag_derived, &
-          hdiag_global, hdiag_global_values, hdiag_global_on, &
-          hd_ptot, hd_brine, hd_spond, hd_fisoa, hd_faeroa
+      ! hemispheric diagnostics, shared with the diagnostic log
+      use ice_diagnostics, only: &
+          hdiag              , & ! metadata for each diagnostic (names, units, reduction, scale)
+          n_hdiag            , & ! number of diagnostics
+          hdiag_initialized  , & ! hdiag has been initialized
+          hdiag_hemi         , & ! hemisphere has grid cells, otherwise values are missing
+          hdiag_global_on    , & ! conservation diagnostics are computed every timestep
+          hdiag_hemisphere_values, & ! type, conservation diagnostics for one hemisphere
+          hd_ptot, hd_brine, hd_spond, & ! hdiag indices of the optional pond and brine diagnostics
+          hd_fisoa, hd_faeroa, & ! hdiag indices of the first isotope and aerosol diagnostics
+          init_hdiag         , & ! sets hdiag and its indices
+          hdiag_values_cell  , & ! per grid cell values of each diagnostic
+          hdiag_reduce       , & ! global sums or maxima of the per grid cell values, per hemisphere
+          hdiag_derived      , & ! values derived from the reduced values (rms speed, albedo)
+          hdiag_hemisphere       ! conservation diagnostics for one hemisphere
       use ice_exit, only: abort_ice
       use ice_fileunits, only: nu_diag
       use icepack_intfc, only: icepack_warnings_flush, icepack_warnings_aborted
@@ -136,7 +147,7 @@
       nacc_steps = nacc_steps + 1
 
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
-      call hdiag_cell_values(hdiag_fld)
+      call hdiag_values_cell(hdiag_fld)
 
       do k = 1, n_hdiag
          if (hdiag(k)%reduce == 'max') then
@@ -190,7 +201,7 @@
       real (kind=dbl_kind) :: &
          rn, urmsn, urmss, albn, albs, rdt
 
-      type (hdiag_global_values) :: &
+      type (hdiag_hemisphere_values) :: &
          budget_n, budget_s  ! conservation diagnostics, northern and southern hemisphere
 
       character (len=char_len) :: &
@@ -223,7 +234,7 @@
          cm_sum = 'time: mean'
          cm_max = 'time: maximum'
       else
-         call hdiag_cell_values(hdiag_fld)
+         call hdiag_values_cell(hdiag_fld)
          rn = c1
          cm_sum = ''
          cm_max = ''
@@ -262,8 +273,8 @@
       ! salt and tracer fluxes are rates.  The changes and errors are over the
       ! last timestep, so are only written as instantaneous values.
       if (hdiag_global_on) then
-         call hdiag_global(hdiag_n, 1, dt, budget_n)
-         call hdiag_global(hdiag_s, 2, dt, budget_s)
+         call hdiag_hemisphere(hdiag_n, 1, dt, budget_n)
+         call hdiag_hemisphere(hdiag_s, 2, dt, budget_s)
          rdt = c1/dt
 
          ! mass, energy and salt
@@ -430,8 +441,8 @@
 !=======================================================================
 
 ! Write hemispheric diagnostics to the netcdf diagnostics file, master task only.
-! There is one file for each of time averages and instantaneous values.  It is
-! created on the first write, or appended to if it already exists, and reopened
+! There is one file for all of the diagnostics for the whole run, named _avg for
+! time averages or _inst for instantaneous values.  It is created on the first write, or appended to if it already exists, and reopened
 ! for each record so it is complete if the run stops early.
 
       subroutine write_ncdiag

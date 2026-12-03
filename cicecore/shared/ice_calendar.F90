@@ -133,8 +133,8 @@
          write_history(max_nstrm) ! write history now
 
       character (len=1), public :: &
-         diagfreq_unit = '1'  , & ! diagnostic output frequency unit, 'y','m','d','h','s','1'
-         diagnc_unit = 'x'        ! netcdf diagnostics frequency unit, 'y','m','d','h','s','1', 'x' off
+         diagfreq_unit = '1'  , & ! diagnostic output frequency unit, 'y','m','d','n','h','s','1'
+         diagnc_unit = 'x'        ! netcdf diagnostics frequency unit, 'y','m','d','n','h','s','1','x' off
 
       integer (kind=int_kind), public :: &
          diagnc_n = 1             ! netcdf diagnostics frequency (10 = once per 10 diagnc_unit)
@@ -397,8 +397,6 @@
          elapsed_hours                  ! relative elapsed hours
       integer (kind=int8_kind) :: &
          elapsed_seconds                ! relative elapsed seconds
-      logical (kind=log_kind) :: &
-         dump_now                       ! restart stream due now
       character(len=*),parameter :: subname='(calendar)'
 
       yearp=myear
@@ -449,11 +447,6 @@
                                        elapsed_seconds)
 
          select case (histfreq_unit(ns))
-         case ("n")
-            if (new_day  .and. histfreq_n(ns)/=0) then
-               if (mday == histfreq_n(ns)) &
-                   write_history(ns) = .true.
-            endif
          case ("g")
             ! grid file
             write_history(ns)=.true.
@@ -472,13 +465,8 @@
          call compute_relative_elapsed(dumpfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
                                        elapsed_seconds)
 
-         if (dumpfreq_unit(ns)(1:1) == 'n') then
-            dump_now = new_day .and. mday == dumpfreq_n(ns)
-         else
-            dump_now = freq_now(dumpfreq_unit(ns)(1:1), dumpfreq_n(ns), istep1, &
-                                elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
-         endif
-         if (dump_now) then
+         if (freq_now(dumpfreq_unit(ns)(1:1), dumpfreq_n(ns), istep1, &
+             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)) then
             write_restart = 1
             if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
          endif
@@ -507,7 +495,8 @@
 !=======================================================================
 ! Whether output with frequency unit and count is due at this timestep,
 ! given the relative elapsed time since the frequency base.
-! unit is 'y','m','d','h','s','1' (timesteps), anything else ('x') is never.
+! unit is 'y','m','d','n' (day n of each month),'h','s','1' (timesteps),
+! anything else ('x') is never.
 ! Units are lower case, converted when the namelist is read.
 
       logical function freq_now(unit, n, step, ey, em, ed, eh, es)
@@ -533,6 +522,9 @@
          if (new_month .and. mod(em, n)==0) freq_now = .true.
       case ("d")
          if (new_day   .and. mod(ed, n)==0) freq_now = .true.
+      case ("n")
+         ! day n of each month
+         if (new_day   .and. mday == n) freq_now = .true.
       case ("h")
          if (new_hour  .and. mod(eh, n)==0) freq_now = .true.
       case ("s")

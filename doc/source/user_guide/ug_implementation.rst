@@ -1531,7 +1531,7 @@ are controlled separately:
    "restarts", "NA - instantaneous only", "with ``write_histrest``"
    "file", "standard out or ``diag_file``", "**<history_dir><history_file>_diag_avg.nc** or **_diag_inst.nc**"
 
-The frequency units are ``1`` (timesteps), ``s``, ``h``, ``d``, ``m`` or ``y``.  Calendar units
+The frequency units are ``1`` (timesteps), ``s``, ``h``, ``d``, ``n`` (day ``_n`` of each month), ``m`` or ``y``, as for the history.  Calendar units
 are aligned with the calendar, so for example ``diagfreq_n = 1`` and ``diagfreq_unit = 'd'``
 writes diagnostics at the end of every day, and ``diagfreq_unit = 'm'`` at the end of
 every calendar month.

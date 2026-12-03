@@ -1,3 +1,4 @@
 diagfreq_n     = 1
 diagfreq_unit  = 'd'
-diagnc_unit = 'd'
+diagnc_unit    = 'd'
+diagnc_n       = 1
