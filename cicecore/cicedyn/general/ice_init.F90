@@ -306,7 +306,7 @@
         oceanmixed_ice, restore_ocn,     trestore,                      &
         precip_units,   default_season,                                 &
         wave_spec_type, nfreq,           wave_height_type,              &
-        dt_wavefracture,                                                 &
+        dt_wavefracture,                                                &
         atm_data_type,  ocn_data_type,   bgc_data_type, fe_data_type,   &
         ice_data_type,  ice_data_conc,   ice_data_dist,                 &
         fyear_init,     ycycle,          wave_spec_file,restart_coszen, &
@@ -1331,12 +1331,6 @@
          write(nu_diag,*) '--------------------------------'
          write(nu_diag,*) ' '
       endif
-
-      !-----------------------------------------------------------------
-      ! For wave_spec_type = 'WAM' the wave forcing file, not the namelist,
-      ! defines the number of wave frequencies (nfreq) and their values.
-      !-----------------------------------------------------------------
-      if (trim(wave_spec_type) == 'WAM') call wave_spec_files
 
       if (trim(runtype) == 'continue') then
          if (my_task == master_task) then
@@ -2733,9 +2727,6 @@
                elseif (trim(wave_spec_type) == 'random') then
                   tmpstr2 = ' : wave spectrum data file provided, sea surface height generated using '// &
                             'random number (multiple iterations of wave fracture to convergence)'
-               elseif (trim(wave_spec_type) == 'WAM') then
-                  tmpstr2 = ' : wave spectrum, frequencies, and times read from provided WAM forcing file,'// &
-                            'sea surface height generated using constant phase (1 iteration of wave fracture)'
                else
                   tmpstr2 = ' : unknown value'
                endif

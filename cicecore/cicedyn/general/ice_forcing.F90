@@ -5498,7 +5498,6 @@
       real(kind=dbl_kind), dimension(nfreq) :: &
          wave_spectrum_profile  ! dummy wave spectrum, used if wave_spec_type = profile
 
-      character(char_len) :: wave_spec_type
       character(len=*), parameter :: subname = '(init_wave_spec)'
 
       if (local_debug .and. my_task == master_task) write(nu_diag,*) subname,'fdbg start'
@@ -5745,7 +5744,6 @@
 !
 !   Read wave spectra from a file with its own time and frequency axes, and
 !   interpolate them in time.
-!   Read wave spectra from a WAM forcing file and interpolate them in time.
 !
 !   Inspired by subroutine hycom_atm_data: the time axis read by
 !   wave_spec_files is searched for the two records bracketing the current
