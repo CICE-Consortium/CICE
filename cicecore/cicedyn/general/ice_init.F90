@@ -2150,27 +2150,6 @@
                   "- wave spectrum not used"
             endif
          endif
-         ! dt_wavefracture must be a whole number of model timesteps
-         if (nint(dt_wavefracture/dt) < 1 .or. &
-             abs(dt_wavefracture - real(nint(dt_wavefracture/dt),kind=dbl_kind)*dt) > 1.0e-6_dbl_kind*dt) then
-            if (my_task == master_task) then
-               write (nu_diag,*) 'ERROR: dt_wavefracture must be a positive multiple of dt'
-               write (nu_diag,*) 'ERROR: dt_wavefracture, dt = ',dt_wavefracture, dt
-            endif
-            abort_list = trim(abort_list)//":69"
-         endif
-      endif
-
-      ! Check if wave_spec_type is set but no floe size distribution (tr_fsd)
-      if (trim(wave_spec_type) /= 'none') then
-         if (.not.(tr_fsd)) then
-            if (my_task == master_task) then
-               write (nu_diag,*) &
-                  "WARNING: tr_fsd=F but wave_spec_type/=none " // &
-                  "- wave spectrum not used"
-            endif
-            abort_list = trim(abort_list)//":71"
-         endif
       endif
 
       ! "compress" restore_flds data
