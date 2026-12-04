@@ -46,7 +46,7 @@
       subroutine init_restart_read(ice_ic)
 
       use ice_calendar, only: istep0, istep1, myear, mmonth, &
-                              mday, msec, npt
+                              mday, msec
       use ice_domain_size, only: ncat, max_nstrm
       use ice_read_write, only: ice_open
       use ice_history_write, only: ice_hist_state_set
@@ -162,11 +162,6 @@
       call broadcast_scalar(msec,master_task)
 
       istep1 = istep0
-
-      ! if runid is bering then need to correct npt for istep0
-      if (trim(runid) == 'bering') then
-         npt = npt - istep0
-      endif
 
       first_call = .false.
 
