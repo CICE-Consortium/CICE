@@ -1,0 +1,42 @@
+#==============================================================================
+# Makefile macros for NCI Gadi, nvhpc compiler
+#==============================================================================
+
+CPP        := nvc -Mcpp
+CPPDEFS    := -DFORTRANUNDERSCORE -DNO_R16 ${ICE_CPPDEFS}
+CFLAGS     := -c -Kieee
+
+FIXEDFLAGS := -Mfixed
+FREEFLAGS  := -Mfree
+FFLAGS     := -Kieee -byteswapio -traceback
+
+ifeq ($(ICE_BLDDEBUG), true)
+  FFLAGS   += -O0 -g -Ktrap=fp -Mbounds
+  CFLAGS   += -O0
+else
+  FFLAGS   += -O2
+  CFLAGS   += -O2
+endif
+
+SCC   := nvc
+SFC   := nvfortran
+MPICC := mpicc
+MPIFC := mpifort
+
+ifeq ($(ICE_COMMDIR), mpi)
+  FC := $(MPIFC)
+  CC := $(MPICC)
+else
+  FC := $(SFC)
+  CC := $(SCC)
+endif
+LD:= $(FC)
+
+SLIBS   := -L$(NETCDF)/lib -lnetcdf -lnetcdff
+INCLDIR := $(INCLDIR) -I$(NETCDF)/include
+
+ifeq ($(ICE_THREADED), true)
+   LDFLAGS += -mp
+   CFLAGS += -mp
+   FFLAGS += -mp
+endif
