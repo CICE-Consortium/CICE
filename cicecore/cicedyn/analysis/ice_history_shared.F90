@@ -357,24 +357,23 @@
            f_sishearvel       = 'x', &
            f_sitimefrac       = 'x', &
            f_aicen     = 'x', f_vicen       = 'x', &
-           f_vsnon     = 'x', &
+           f_vsnon     = 'x',                      &
            f_trsig     = 'm', f_icepresent  = 'm', &
            f_fsurf_ai  = 'm', f_fcondtop_ai = 'm', &
            f_fmeltt_ai = 'm',                      &
            f_fsurfn_ai = 'x' ,f_fcondtopn_ai='x' , &
            f_fmelttn_ai= 'x', f_flatn_ai    = 'x', &
-           f_fsensn_ai = 'x', &
-!          f_field3dz  = 'x', &
-           f_keffn_top = 'x', &
+           f_fsensn_ai = 'x',                      &
+           f_keffn_top = 'x',                      &
            f_Tinz      = 'x', f_Sinz        = 'x', &
-           f_Tsnz      = 'x', &
+           f_Tsnz      = 'x',                      &
            f_a11       = 'x', f_a12         = 'x', &
            f_e11       = 'x', f_e12         = 'x', &
            f_e22       = 'x',                      &
            f_s11       = 'x', f_s12         = 'x', &
            f_s22       = 'x',                      &
-           f_yieldstress11    = 'x', &
-           f_yieldstress12    = 'x', &
+           f_yieldstress11    = 'x',               &
+           f_yieldstress12    = 'x',               &
            f_yieldstress22    = 'x'
 
       !---------------------------------------------------------------
@@ -388,7 +387,7 @@
            f_elon     , f_elat     , &
            f_tmask    , f_umask    , &
            f_nmask    , f_emask    , &
-           f_blkmask  , &
+           f_blkmask  ,              &
            f_tarea    , f_uarea    , &
            f_narea    , f_earea    , &
            f_dxt      , f_dyt      , &
@@ -401,7 +400,6 @@
            f_VGRDi    , f_VGRDs    , &
            f_VGRDb    , f_VGRDa    , &
            f_NFSD     ,              &
-!          f_example  , &
            f_CMIP     ,              &
            f_hi,        f_hs       , &
            f_snowfrac,  f_snowfracn, &
@@ -545,7 +543,6 @@
            f_fsurfn_ai,f_fcondtopn_ai,&
            f_fmelttn_ai,f_flatn_ai,  &
            f_fsensn_ai,              &
-!          f_field3dz,  &
            f_keffn_top,              &
            f_Tinz,      f_Sinz,      &
            f_Tsnz,                   &
@@ -594,24 +591,23 @@
            n_ANGLE      = 20, &
            n_ANGLET     = 21, &
 
-           n_NCAT       = 1, &
-           n_VGRDi      = 2, &
-           n_VGRDs      = 3, &
-           n_VGRDb      = 4, &
-           n_VGRDa      = 5, &
-           n_NFSD       = 6, &
+           n_NCAT       = 1 , &
+           n_VGRDi      = 2 , &
+           n_VGRDs      = 3 , &
+           n_VGRDb      = 4 , &
+           n_VGRDa      = 5 , &
+           n_NFSD       = 6 , &
 
-           n_lont_bnds  = 1, &
-           n_latt_bnds  = 2, &
-           n_lonu_bnds  = 3, &
-           n_latu_bnds  = 4, &
-           n_lonn_bnds  = 5, &
-           n_latn_bnds  = 6, &
-           n_lone_bnds  = 7, &
+           n_lont_bnds  = 1 , &
+           n_latt_bnds  = 2 , &
+           n_lonu_bnds  = 3 , &
+           n_latu_bnds  = 4 , &
+           n_lonn_bnds  = 5 , &
+           n_latn_bnds  = 6 , &
+           n_lone_bnds  = 7 , &
            n_late_bnds  = 8
 
       integer (kind=int_kind), dimension(max_nstrm), public :: &
-!          n_example    , &
            n_hi         , n_hs         , &
            n_snowfrac   , n_snowfracn  , &
            n_Tsfc       , n_aice       , &
@@ -756,7 +752,6 @@
            n_fmelttn_ai  ,               &
            n_flatn_ai    ,               &
            n_fsensn_ai   ,               &
-!          n_field3dz    , &
            n_keffn_top   ,               &
            n_Tinz        , n_Sinz      , &
            n_Tsnz        ,               &
@@ -825,7 +820,7 @@
               imonth,'-',iday,'-',isec,'.',trim(suffix)
 
         elseif (loption == 'histrest') then
-           write(ncfile,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                                         &
+           write(ncfile,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                                              &
                  history_file(1:lenstr(history_file))//trim(cstream)//'_r'//trim(histfreq_unit(ns))//'.', &
                  iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
         else
@@ -1090,12 +1085,10 @@
       real (kind=dbl_kind), intent(inout) :: &
          field(:,:,:,:)
 
-
       type (block) :: &
          this_block           ! block information for current block
 
       integer (kind=int_kind) :: i,j, ilo, ihi, jlo, jhi, ns, idns
-
 
       character(len=*), parameter :: subname = '(accum_hist_field_2D)'
 
@@ -1265,7 +1258,6 @@
       real (kind=dbl_kind), intent(inout) :: &
          field(:,:,:,:)
 
-
       type (block) :: &
          this_block           ! block information for current block
 
@@ -1321,12 +1313,10 @@
       real (kind=dbl_kind), intent(inout) :: &
          field(:,:,:,:,:)
 
-
       type (block) :: &
          this_block           ! block information for current block
 
       integer (kind=int_kind) :: i,j,k, ilo, ihi, jlo, jhi, ns, idns
-
 
       character(len=*), parameter :: subname = '(accum_hist_field_3D)'
 
@@ -1393,7 +1383,6 @@
          this_block           ! block information for current block
 
       integer (kind=int_kind) :: i,j,k,n,ilo, ihi, jlo, jhi, ns, idns
-
 
       character(len=*), parameter :: subname = '(accum_hist_field_4D)'
 
