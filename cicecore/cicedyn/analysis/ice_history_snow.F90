@@ -377,7 +377,8 @@
                worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi)      &
                           + trcr(ilo:ihi,jlo:jhi,nt_smice+k-1,iblk)
             enddo
-            worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi) * vsno(ilo:ihi,jlo:jhi,iblk) / real(nslyr,kind=dbl_kind)
+            worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi)         &
+                          * vsno(ilo:ihi,jlo:jhi,iblk) / real(nslyr,kind=dbl_kind)
             call accum_hist_field(n_smassice, iblk, worka, a2D)
          endif
          if (f_smassliq(1:1)/= 'x') then
@@ -386,7 +387,8 @@
                worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi)      &
                           + trcr(ilo:ihi,jlo:jhi,nt_smliq+k-1,iblk)
             enddo
-            worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi) * vsno(ilo:ihi,jlo:jhi,iblk) / real(nslyr,kind=dbl_kind)
+            worka(ilo:ihi,jlo:jhi) = worka(ilo:ihi,jlo:jhi)         &
+                          * vsno(ilo:ihi,jlo:jhi,iblk) / real(nslyr,kind=dbl_kind)
             call accum_hist_field(n_smassliq, iblk, worka, a2D)
          endif
          if (f_rhos_cmp(1:1)/= 'x') then
@@ -419,10 +421,10 @@
          endif
          if (f_meltsliq     (1:1)/= 'x')      &
             call accum_hist_field(n_meltsliq     , iblk, meltsliq(:,:,iblk), a2D)
-         if (f_fsloss       (1:1)/= 'x')        &
+         if (f_fsloss       (1:1)/= 'x')      &
             call accum_hist_field(n_fsloss       , iblk, fsloss  (:,:,iblk), a2D)
 
-         if (f_sisndmasswind(1:1)/= 'x') &
+         if (f_sisndmasswind(1:1)/= 'x')      &
             call accum_hist_field(n_sisndmasswind, iblk, fsloss  (:,:,iblk), a2D)
 
          endif ! allocated(a2D)
@@ -434,10 +436,10 @@
             do n = 1, ncat_hist
                do k = 1, nzslyr
                   workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
-                                            + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk)
+                                           + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk)
                enddo
-               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
-                                         * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n)    = workb(ilo:ihi,jlo:jhi,n) &
+                                           * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_smassicen-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -446,10 +448,10 @@
             do n = 1, ncat_hist
                do k = 1, nzslyr
                   workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
-                                            + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
+                                           + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
                enddo
-               workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
-                                         * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
+               workb(ilo:ihi,jlo:jhi,n)    = workb(ilo:ihi,jlo:jhi,n) &
+                                           * vsnon(ilo:ihi,jlo:jhi,n,iblk) / real(nslyr,kind=dbl_kind)
             enddo
             call accum_hist_field(n_smassliqn-n2D, iblk, ncat_hist, workb, a3Dc)
          endif
@@ -468,9 +470,9 @@
             workb(:,:,:) = c0
             do n = 1, ncat_hist
                do k = 1, nzslyr
-                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n)                    &
-                                            + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk) &
-                                            + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
+                  workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n)                   &
+                                           + trcrn(ilo:ihi,jlo:jhi,nt_smice+k-1,n,iblk) &
+                                           + trcrn(ilo:ihi,jlo:jhi,nt_smliq+k-1,n,iblk)
                enddo
                workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) / real(nslyr,kind=dbl_kind)
             enddo
@@ -481,7 +483,7 @@
             do n = 1, ncat_hist
                do k = 1, nzslyr
                   workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) &
-                                            + trcrn(ilo:ihi,jlo:jhi,nt_rsnw+k-1,n,iblk)
+                                           + trcrn(ilo:ihi,jlo:jhi,nt_rsnw+k-1,n,iblk)
                enddo
                workb(ilo:ihi,jlo:jhi,n) = workb(ilo:ihi,jlo:jhi,n) / real(nslyr,kind=dbl_kind)
             enddo
