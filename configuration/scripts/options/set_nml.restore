@@ -1,0 +1,6 @@
+restore_ice = .true.
+restore_flds    = 'aice','hice','hsno','uvel','vvel'
+restore_data    = 'initial'
+restore_mask    = 'all'
+restore_timescale = 30.
+

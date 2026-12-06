@@ -53,10 +53,11 @@ smoke          gbox128 4x4        boxrestore,short,debug
 restart        gbox80  1x1        box2001
 smoke          gbox80  1x1        boxslotcyl
 smoke          gbox80  8x2        boxgauss,bclinearextrap,nghost2,debug
-smoke          gbox80  9x2        boxgauss,bczerogradient,restore5,nghost2,debug
+smoke          gbox80  9x2        boxgauss,bczerogradient,restore5n,nghost2,debug
 smoke          gbox80  4x2        boxopen,kmtislands,boxforcee,run1day,dynpicard
 smoke          gbox12  1x1x12x12x1  boxchan,diag1,debug
 restart        gx3     8x2        modal
+smoke          gx3     12x2       diag1,run2day,debug,restore
 smoke          gx3     8x2        bgcz,diag1,run5day
 smoke          gx3     8x2        jra55do
 smoke          gx3     8x2        bgczm,diag1,debug

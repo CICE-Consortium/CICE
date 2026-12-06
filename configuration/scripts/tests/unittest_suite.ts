@@ -34,6 +34,7 @@ unittest       gbox80  1x1x24x23x18  halochk,debug
 unittest       gbox80  2x2x24x23     halochk
 unittest       gbox80  1x1x23x24x16  halochk,bccyclic,debug
 unittest       gbox80  3x2x23x24     halochk,bccyclic
+unittest       gbox80  6x1x23x25     halochk,bcnone,debug
 unittest       gbox80  6x1x23x25     halochk,bcopen,debug
 unittest       gbox80  1x1x25x23x20  halochk,bcopen
 unittest       gbox80  1x1x22x25     halochk,bczerogradient,nghost2,debug
