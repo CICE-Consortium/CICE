@@ -210,7 +210,7 @@ they are not tested by the Consortium on a regular basis.
 
 .. _WAVEforcing:
 
-WW3 and WAM Wave Forcing
+Wave Forcing
 ------------------------
 
 The joint floe size and thickness distribution (FSD and FSTD) is enabled with the namelist
