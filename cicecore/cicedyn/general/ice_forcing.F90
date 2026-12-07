@@ -4527,7 +4527,7 @@
       real (kind=dbl_kind) :: &
           hcdate         ! current time in HYCOM jday units
 
-      logical (kind=log_kind) :: read6
+      logical (kind=log_kind) :: readrec
 
       character (char_len) :: &
             fieldname    ! field name in netcdf file
@@ -4577,40 +4577,40 @@
       call interp_coeff2 (hcdate, jday_atm(recnum), jday_atm(recnum+1) )
 
       ! Read
-      read6 = .false.
-      if (istep==1 .or. oldrecnum /= recnum) read6 = .true.
+      readrec = .false.
+      if (istep==1 .or. oldrecnum /= recnum) readrec = .true.
 
       if (trim(atm_data_format) == 'nc') then
 
-         if (read6 .and. my_task == master_task) write(nu_diag,*) &
+         if (readrec .and. my_task == master_task) write(nu_diag,*) &
            'Atm. read = ',jday_atm(recnum), jday_atm(recnum+1)
 
          fieldname = 'airtmp'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           tair_file, fieldname, Tair_data, &
                           field_loc_center, field_type_scalar)
          fieldname = 'wndewd'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           uwind_file, fieldname, uatm_data, &
                           field_loc_center, field_type_vector)
          fieldname = 'wndnwd'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           vwind_file, fieldname, vatm_data, &
                           field_loc_center, field_type_vector)
          fieldname = 'vapmix'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           humid_file, fieldname, Qa_data,  &
                           field_loc_center, field_type_scalar)
          fieldname = 'shwflx'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           fsw_file, fieldname, fsw_data,   &
                           field_loc_center, field_type_scalar)
          fieldname = 'radflx'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           flw_file, fieldname, flw_data,   &
                           field_loc_center, field_type_scalar)
          fieldname = 'precip'
-         call read_data_nc_hycom (read6, recnum, &
+         call read_data_nc_hycom (readrec, recnum, &
                           rain_file, fieldname, fsnow_data,&
                           field_loc_center, field_type_scalar)
 
@@ -5771,7 +5771,7 @@
          secday      ! number of seconds in a day
 
       logical (kind=log_kind) :: &
-         read6
+         readrec
 
       character(len=*), parameter :: subname = '(wave_spec_data_timefreq)'
 
@@ -5858,10 +5858,10 @@
       endif
 
       ! Read new data ?
-      read6 = .false.
-      if (istep==1 .or. oldrecnum_wave /= recnum) read6 = .true.
+      readrec = .false.
+      if (istep==1 .or. oldrecnum_wave /= recnum) readrec = .true.
 
-      if (read6) then
+      if (readrec) then
          if (my_task == master_task .and. debug_forcing) then
             if (Njday_wave == 1) then
                ! Special case: one single wave field
