@@ -2966,6 +2966,8 @@
       subroutine ice_read_nc_refdate(fid, varname, ref_year, ref_month, ref_day, &
                                      ref_sec, ref_sec_per_unit)
 
+      use ice_constants, only: c1, c60, c3600, c86400
+
       integer (kind=int_kind), intent(in) :: &
          fid                 ! file id
       character (len=*), intent(in) :: &
@@ -3032,13 +3034,13 @@
             endif
             select case (trim(adjustl(units(1:isince-1))))
             case ('days', 'day', 'd')
-               ref_sec_per_unit = 86400.0_dbl_kind
+               ref_sec_per_unit = c86400
             case ('hours', 'hour', 'hrs', 'hr', 'h')
-               ref_sec_per_unit = 3600.0_dbl_kind
+               ref_sec_per_unit = c3600
             case ('minutes', 'minute', 'mins', 'min')
-               ref_sec_per_unit = 60.0_dbl_kind
+               ref_sec_per_unit = c60
             case ('seconds', 'second', 'secs', 'sec', 's')
-               ref_sec_per_unit = 1.0_dbl_kind
+               ref_sec_per_unit = c1
             case default
                call abort_ice(subname//' ERROR: unknown time unit in units of '// &
                               trim(varname)//': '//trim(units), &
