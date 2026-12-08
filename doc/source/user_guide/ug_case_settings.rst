@@ -200,7 +200,7 @@ setup_nml
    "", "``n``", "netcdf hemispheric diagnostics on day ``diagnc_n`` of each month", ""
    "", "``m``", "netcdf hemispheric diagnostics every ``diagnc_n`` months", ""
    "", "``y``", "netcdf hemispheric diagnostics every ``diagnc_n`` years", ""
-   "``diagnc_n``", "integer", "frequency of netcdf hemispheric diagnostics in ``diagnc_unit`` units", "1"
+   "``diagnc_n``", "integer", "frequency of netcdf hemispheric diagnostics in ``diagnc_unit`` units, 0 is off", "1"
    "``diag_type``", "``stdout``", "write diagnostic output to stdout", "``stdout``"
    "", "``file``", "write diagnostic output to file", ""
    "``diag_file``", "string", "diagnostic output file", "'ice_diag.d'"

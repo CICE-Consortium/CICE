@@ -1405,6 +1405,15 @@
          abort_list = trim(abort_list)//":77"
       endif
 
+      if (diagnc_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagnc_n must be 0 (off) or more: ',diagnc_n
+         endif
+         abort_list = trim(abort_list)//":79"
+      elseif (diagnc_n == 0) then
+         diagnc_unit = 'x'   ! off, like diagfreq_n = 0
+      endif
+
 #ifndef USE_NETCDF
       if (diagnc_unit /= 'x') then
          if (my_task == master_task) then

@@ -72,7 +72,7 @@
          ncdiag_lname     , & ! netcdf long name
          ncdiag_units     , & ! netcdf units
          ncdiag_sname     , & ! netcdf standard_name, blank for none
-         ncdiag_cmethods      ! netcdf cell_methods, blank for instantaneous
+         ncdiag_cmethods      ! netcdf cell_methods
 
       real (kind=dbl_kind), dimension(max_ncdiag) :: &
          ncdiag_valn      , & ! northern hemisphere value
@@ -133,7 +133,9 @@
 
       character(len=*), parameter :: subname = '(accum_ncdiag)'
 
-      if (.not. hdiag_initialized) call init_hdiag()
+      ! hdiag and n_hdiag are set in init_diags, before any arrays are sized by n_hdiag
+      if (.not. hdiag_initialized) call abort_ice(subname//' ERROR: hdiag not initialized', &
+         file=__FILE__, line=__LINE__)
 
       if (.not. allocated(acc_ncdiag)) then
          allocate(acc_ncdiag(nx_block,ny_block,max_blocks,n_hdiag))
@@ -217,11 +219,13 @@
          hdiag_fld         ! per grid cell values
 
       character (len=char_len) :: &
-         cm_sum, cm_max    ! cell_methods for sums and maxima
+         cm_sum, cm_max, cm_mean ! cell_methods for hemispheric sums, maxima and means
 
       character(len=*), parameter :: subname = '(compute_ncdiag)'
 
-      if (.not. hdiag_initialized) call init_hdiag()
+      ! hdiag and n_hdiag are set in init_diags, before any arrays are sized by n_hdiag
+      if (.not. hdiag_initialized) call abort_ice(subname//' ERROR: hdiag not initialized', &
+         file=__FILE__, line=__LINE__)
 
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
       if (diagnc_avg) then
@@ -231,13 +235,15 @@
          endif
          hdiag_fld(:,:,:,:) = acc_ncdiag(:,:,:,:)
          rn = c1/real(nacc_steps,kind=dbl_kind)
-         cm_sum = 'time: mean'
-         cm_max = 'time: maximum'
+         cm_sum  = 'area: sum time: mean'
+         cm_max  = 'area: maximum time: maximum'
+         cm_mean = 'area: mean time: mean'
       else
          call hdiag_values_cell(hdiag_fld)
          rn = c1
-         cm_sum = ''
-         cm_max = ''
+         cm_sum  = 'area: sum time: point'
+         cm_max  = 'area: maximum time: point'
+         cm_mean = 'area: mean time: point'
       endif
 
       call hdiag_reduce(hdiag_fld, rn, hdiag_n, hdiag_s)
@@ -264,10 +270,10 @@
       call hdiag_derived(hdiag_n, urmsn, albn)
       call hdiag_derived(hdiag_s, urmss, albs)
       call add_ncdiag('ice_speed_rms_nh', 'ice_speed_rms_sh', 'rms ice speed', 'm/s', &
-                      urmsn, urmss, '', cm_sum)
+                      urmsn, urmss, '', cm_mean)
 
       call add_ncdiag('albedo_nh', 'albedo_sh', 'average albedo', '1', &
-                      albn, albs, '', cm_sum)
+                      albn, albs, '', cm_mean)
 
       ! conservation diagnostics, the same as the log with print_global.  Water,
       ! salt and tracer fluxes are rates.  The changes and errors are over the
@@ -413,7 +419,7 @@
          lname       , & ! long name
          units       , & ! units
          sname       , & ! standard_name, blank for none
-         cmethods        ! cell_methods, blank for instantaneous
+         cmethods        ! cell_methods
 
       real (kind=dbl_kind), intent(in) :: &
          valn        , & ! northern hemisphere value
@@ -441,8 +447,9 @@
 !=======================================================================
 
 ! Write hemispheric diagnostics to the netcdf diagnostics file, master task only.
-! There is one file for all of the diagnostics for the whole run, named _avg for
-! time averages or _inst for instantaneous values.  It is created on the first write, or appended to if it already exists, and reopened
+! There is one file for all of the diagnostics for the whole run, named with
+! the frequency, and _inst for instantaneous values (see ncdiag_freq_str).  It is
+! created on the first write, or appended to if it already exists, and reopened
 ! for each record so it is complete if the run stops early.
 
       subroutine write_ncdiag
@@ -453,7 +460,7 @@
       use ice_calendar, only: timesecs, idate0, hh_init, mm_init, ss_init, &
           days_per_year, use_leap_years, seconds_per_day, dt
       use ice_history_shared, only: history_dir, history_file, history_format, &
-          history_deflate, history_precision
+          history_deflate, history_precision, hist_time_axis
       use ice_constants, only: spval, spval_dbl, p5
       use ice_read_write, only: ice_check_nc
 
@@ -485,7 +492,8 @@
 
       real (kind=dbl_kind) :: &
          val            , & ! value to write
-         tcur               ! half a timestep before the current time (days)
+         tcur           , & ! half a timestep before the current time (days)
+         ttime              ! time written for this record (s)
 
       real (kind=dbl_kind), dimension(:), allocatable :: &
          ftime              ! times already in the file (days)
@@ -504,12 +512,12 @@
 #ifdef USE_NETCDF
       if (my_task /= master_task) return
 
-      ! filename, _avg for time averages or _inst for instantaneous values,
-      ! as for history files
+      ! filename includes the frequency, and _inst for instantaneous values,
+      ! as for grouped history files, eg iceh_diag_1d.nc or iceh_diag_6h_inst.nc
       if (diagnc_avg) then
-         ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_avg.nc'
+         ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_'//trim(ncdiag_freq_str())//'.nc'
       else
-         ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_inst.nc'
+         ncdiag_file = trim(history_dir)//trim(history_file)//'_diag_'//trim(ncdiag_freq_str())//'_inst.nc'
       endif
       lexist = .true.
       if (.not. ncdiag_opened) inquire(file=trim(ncdiag_file), exist=lexist)
@@ -575,13 +583,6 @@
          status = nf90_put_att(ncid, varid, 'calendar', trim(cal_att))
          call ice_check_nc(status, subname//' ERROR: defining att calendar time', &
                            file=__FILE__, line=__LINE__)
-         if (use_leap_years) then
-            ! model time has no leap seconds (CF-1.11)
-            status = nf90_put_att(ncid, varid, 'units_metadata', 'leap_seconds: none')
-            call ice_check_nc(status, subname//' ERROR: defining att units_metadata time', &
-                              file=__FILE__, line=__LINE__)
-         endif
-
          if (diagnc_avg) then
             status = nf90_put_att(ncid, varid, 'bounds', 'time_bounds')
             call ice_check_nc(status, subname//' ERROR: defining att bounds time', &
@@ -640,13 +641,18 @@
                            file=__FILE__, line=__LINE__)
          if (diagnc_avg) then
             status = nf90_put_att(ncid, nf90_global, 'comment', &
-                                  'time averages (or maxima) over each diagnc_n diagnc_unit interval')
+                                  'time averages (or maxima) over each '//trim(ncdiag_freq_str())//' interval')
          else
             status = nf90_put_att(ncid, nf90_global, 'comment', &
-                                  'instantaneous values every diagnc_n diagnc_unit, as written to the diagnostic log')
+                                  'instantaneous values every '//trim(ncdiag_freq_str())//', as written to the diagnostic log')
          endif
          call ice_check_nc(status, subname//' ERROR: defining global att comment', &
                            file=__FILE__, line=__LINE__)
+         if (diagnc_avg) then
+            status = nf90_put_att(ncid, nf90_global, 'time_axis_position', trim(hist_time_axis))
+            call ice_check_nc(status, subname//' ERROR: defining global att time_axis_position', &
+                              file=__FILE__, line=__LINE__)
+         endif
          status = nf90_put_att(ncid, nf90_global, 'Conventions', 'CF-1.8')
          call ice_check_nc(status, subname//' ERROR: defining global att Conventions', &
                            file=__FILE__, line=__LINE__)
@@ -682,10 +688,19 @@
             nrec_ncdiag = ntime
             if (ntime > 0) then
                allocate(ftime(ntime))
-               status = nf90_inq_varid(ncid, 'time', varid)
-               call ice_check_nc(status, subname//' ERROR: getting varid for time', &
-                                 file=__FILE__, line=__LINE__)
-               status = nf90_get_var(ncid, varid, ftime)
+               ! end of each record's interval, the time for instantaneous values or
+               ! the upper time bound for time averages (time depends on hist_time_axis)
+               if (diagnc_avg) then
+                  status = nf90_inq_varid(ncid, 'time_bounds', varid)
+                  call ice_check_nc(status, subname//' ERROR: getting varid for time_bounds', &
+                                    file=__FILE__, line=__LINE__)
+                  status = nf90_get_var(ncid, varid, ftime, start=(/2,1/), count=(/1,ntime/))
+               else
+                  status = nf90_inq_varid(ncid, 'time', varid)
+                  call ice_check_nc(status, subname//' ERROR: getting varid for time', &
+                                    file=__FILE__, line=__LINE__)
+                  status = nf90_get_var(ncid, varid, ftime)
+               endif
                call ice_check_nc(status, subname//' ERROR: reading time', &
                                  file=__FILE__, line=__LINE__)
                ! records at or after the current time, within half a timestep
@@ -714,7 +729,14 @@
       status = nf90_inq_varid(ncid, 'time', varid)
       call ice_check_nc(status, subname//' ERROR: getting varid for time', &
                         file=__FILE__, line=__LINE__)
-      status = nf90_put_var(ncid, varid, (/timesecs/real(seconds_per_day,kind=dbl_kind)/), &
+      ! time is the end of the interval, or for time averages the position set by
+      ! hist_time_axis, as for the history files
+      ttime = timesecs
+      if (diagnc_avg) then
+         if (trim(hist_time_axis) == 'begin')  ttime = ncdiag_time_beg
+         if (trim(hist_time_axis) == 'middle') ttime = p5*(ncdiag_time_beg + timesecs)
+      endif
+      status = nf90_put_var(ncid, varid, (/ttime/real(seconds_per_day,kind=dbl_kind)/), &
                             start=(/nrec_ncdiag/), count=(/1/))
       call ice_check_nc(status, subname//' ERROR: writing time', &
                         file=__FILE__, line=__LINE__)
@@ -819,10 +841,38 @@
          ayear, amon, aday, asec   ! date
 
       write(fname,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a)') &
-         trim(restart_dir)//trim(history_file)//'_diag_r.', &
+         trim(restart_dir)//trim(history_file)//'_diag_'//trim(ncdiag_freq_str())//'_r.', &
          ayear,'-',amon,'-',aday,'-',asec,'.nc'
 
       end subroutine ncdiag_restart_name
+
+!=======================================================================
+
+! Frequency for the netcdf diagnostics filenames, diagnc_n followed by
+! diagnc_unit, with 'ts' for timesteps and 'dom' for day of month,
+! eg 1d, 6h, 3600s, 24ts, 15dom
+
+      function ncdiag_freq_str() result(fstr)
+
+      use ice_calendar, only: diagnc_unit, diagnc_n
+
+      character (len=char_len) :: &
+         fstr            ! frequency string
+
+      character (len=3) :: &
+         ustr            ! unit string
+
+      select case (diagnc_unit)
+      case ('1')
+         ustr = 'ts'
+      case ('n')
+         ustr = 'dom'
+      case default
+         ustr = diagnc_unit
+      end select
+      write(fstr,'(i0,a)') diagnc_n, trim(ustr)
+
+      end function ncdiag_freq_str
 
 !=======================================================================
 

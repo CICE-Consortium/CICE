@@ -1529,7 +1529,7 @@ are controlled separately:
    "conservation diagnostics", "with ``print_global``", "always"
    "point diagnostics", "with ``print_points``", "no"
    "restarts", "NA - instantaneous only", "with ``write_histrest``"
-   "file", "standard out or ``diag_file``", "**<history_dir><history_file>_diag_avg.nc** or **_diag_inst.nc**"
+   "file", "standard out or ``diag_file``", "**<history_dir><history_file>_diag_<freq>.nc** or **_diag_<freq>_inst.nc**"
 
 The frequency units are ``1`` (timesteps), ``s``, ``h``, ``d``, ``n`` (day ``_n`` of each month), ``m`` or ``y``, as for the history.  Calendar units
 are aligned with the calendar, so for example ``diagfreq_n = 1`` and ``diagfreq_unit = 'd'``
@@ -1578,16 +1578,20 @@ instantaneous values.
 
 If ``write_histrest`` is true, the accumulated values are written to a restart file
 with the history restarts, in ``restart_dir`` and named from ``history_file``, for example
-**iceh_diag_r.2005-01-06-00000.nc**, and read at the start of the next run so the
+**iceh_diag_1d_r.2005-01-06-00000.nc**, and read at the start of the next run so the
 averaging continues across restarts.  Otherwise the averaging restarts at the start
 of each run, so a record that spans a restart only averages the part after the
 restart, as shown by its ``time_bounds``.
 
-The file is in ``history_dir`` and named from ``history_file``, as
-**iceh_diag_avg.nc** for time averages or **iceh_diag_inst.nc** for instantaneous
-values.  If the file exists at the start of a run, records are appended to it,
+The file is in ``history_dir`` and named from ``history_file`` and the frequency
+(``diagnc_n`` followed by ``diagnc_unit``, with ``ts`` for timesteps and ``dom`` for
+day of month), for example **iceh_diag_1d.nc** for daily time averages or
+**iceh_diag_6h_inst.nc** for 6 hourly instantaneous values, so a run with a
+different frequency writes a new file.  If the file exists at the start of a run, records are appended to it,
 after the last record before the current model time, so records from a rerun
-are overwritten. The file format, compression and precision follow ``history_format``,
+are overwritten. Records after the end of the rerun are not removed, so if a rerun
+stops earlier than the original run, the file ends with records from the original run.
+For time averages, the time coordinate follows ``hist_time_axis``, as for the history files. The file format, compression and precision follow ``history_format``,
 ``history_deflate`` and ``history_precision``.
 
 Other diagnostics

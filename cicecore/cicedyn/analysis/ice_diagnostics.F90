@@ -338,7 +338,9 @@
 
       ! area, extent, volume, kinetic energy, albedo and maxima are the
       ! hemispheric diagnostics also written to netcdf (hdiag_reduce)
-      if (.not. hdiag_initialized) call init_hdiag()
+      ! hdiag and n_hdiag are set in init_diags, before any arrays are sized by n_hdiag
+      if (.not. hdiag_initialized) call abort_ice(subname//' ERROR: hdiag not initialized', &
+         file=__FILE__, line=__LINE__)
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
       call hdiag_values_cell(hdiag_fld)
       call hdiag_reduce(hdiag_fld, c1, hdiag_n, hdiag_s)
@@ -836,16 +838,13 @@
 
       if (tr_iso) then
          do n=1,n_iso
-            !$OMP PARALLEL DO PRIVATE(iblk,i,j,k)
+            !$OMP PARALLEL DO PRIVATE(iblk,i,j)
             do iblk = 1, nblocks
                do j = 1, ny_block
                do i = 1, nx_block
-                  work1(i,j,iblk) = c0
-                  do k = 1, n_iso
-                     work1(i,j,iblk) = work1(i,j,iblk) &
-                                     + vsno(i,j,iblk)*trcr(i,j,nt_isosno+k-1,iblk) &
-                                     + vice(i,j,iblk)*trcr(i,j,nt_isoice+k-1,iblk)
-                  enddo
+                  ! isotope n only
+                  work1(i,j,iblk) = vsno(i,j,iblk)*trcr(i,j,nt_isosno+n-1,iblk) &
+                                  + vice(i,j,iblk)*trcr(i,j,nt_isoice+n-1,iblk)
                enddo
                enddo
             enddo
@@ -1963,16 +1962,13 @@
          if (hd_fisoa(n) == 0) cycle
          hdiag_fld(:,:,:,hd_fisoa(n)) = fiso_atm(:,:,n,:)*aice_init(:,:,:)
          hdiag_fld(:,:,:,hd_fisoo(n)) = fiso_ocn(:,:,n,:)*aice(:,:,:)
-         !$OMP PARALLEL DO PRIVATE(iblk,i,j,k)
+         !$OMP PARALLEL DO PRIVATE(iblk,i,j)
          do iblk = 1, nblocks
             do j = 1, ny_block
             do i = 1, nx_block
-               work1(i,j,iblk) = c0
-               do k = 1, n_iso
-                  work1(i,j,iblk) = work1(i,j,iblk) &
-                                  + vsno(i,j,iblk)*trcr(i,j,nt_isosno+k-1,iblk) &
-                                  + vice(i,j,iblk)*trcr(i,j,nt_isoice+k-1,iblk)
-               enddo
+               ! isotope n only
+               work1(i,j,iblk) = vsno(i,j,iblk)*trcr(i,j,nt_isosno+n-1,iblk) &
+                               + vice(i,j,iblk)*trcr(i,j,nt_isoice+n-1,iblk)
             enddo
             enddo
          enddo
