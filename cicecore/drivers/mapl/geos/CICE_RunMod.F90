@@ -1116,7 +1116,8 @@
       !-----------------------------------------------------------------
 
          call ice_timer_start(timer_diags)  ! diagnostics/history
-         call init_mass_diags   ! diagnostics per timestep
+         ! every_step: write_diag is not set until advance_timestep in CICE_Run
+         call init_mass_diags(every_step=.true.)   ! diagnostics per timestep
          call init_history_therm
          call init_history_bgc
          call ice_timer_stop(timer_diags)   ! diagnostics/history

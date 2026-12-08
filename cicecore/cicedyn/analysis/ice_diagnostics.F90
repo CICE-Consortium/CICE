@@ -755,7 +755,7 @@
 !
 ! author: Elizabeth C. Hunke, LANL
 
-      subroutine init_mass_diags
+      subroutine init_mass_diags(every_step)
 
       use ice_calendar, only: write_diag, write_diag_netcdf, diagnc_unit
       use ice_constants, only: field_loc_center
@@ -765,11 +765,16 @@
       use ice_grid, only: tareas, tarean
       use ice_state, only: aicen, vice, vsno, trcrn, trcr
 
+      logical (kind=log_kind), intent(in), optional :: &
+         every_step  ! compute on every timestep, for drivers that call this
+                     ! before advance_timestep sets write_diag (eg GEOS)
+
       integer (kind=int_kind) :: n, i, j, k, iblk, &
          nt_hpnd, nt_apnd, nt_aero, nt_isosno, nt_isoice
 
       logical (kind=log_kind) :: &
-         tr_iso, tr_aero, tr_pond_topo
+         tr_iso, tr_aero, tr_pond_topo, &
+         l_every_step  ! local copy of every_step
 
       real (kind=dbl_kind) :: &
          shmaxn, snwmxn,  shmaxs, snwmxs, totpn, totps, &
@@ -782,8 +787,12 @@
 
       ! The start of timestep values are only used by the conservation and point
       ! diagnostics, so skip the global sums on timesteps they are not written
-      if (.not. ((write_diag .and. (print_global .or. print_points)) .or. &
-                 (write_diag_netcdf .and. diagnc_unit /= 'x'))) return
+      l_every_step = .false.
+      if (present(every_step)) l_every_step = every_step
+      if (.not. l_every_step) then
+         if (.not. ((write_diag .and. (print_global .or. print_points)) .or. &
+                    (write_diag_netcdf .and. diagnc_unit /= 'x'))) return
+      endif
 
       call icepack_query_tracer_flags(tr_aero_out=tr_aero, tr_pond_topo_out=tr_pond_topo)
       call icepack_query_tracer_flags(tr_iso_out=tr_iso)
