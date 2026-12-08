@@ -22,5 +22,5 @@ restart        gx3      4x1        diag1,histall,bgcz
 restart        gx3      4x1        diag1,histall,cesm3
 smoke          gx1     32x1        diag1,run2day,histall
 smoke          tx1m    20x2        diag1,run2day,histall
-smoke          gx1      8x1        diag1,run2day,histall,histdump
-smoke          gx1      8x1        diag1,run2day,histall,histdumptopo
+smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,histdump
+smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,histdump,histdumptopo

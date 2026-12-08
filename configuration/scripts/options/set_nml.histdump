@@ -1,58 +1,27 @@
-  nilyr          = 7
-  nslyr          = 5
-  nblyr          = 7
-  ncat           = 5
-  nfsd           = 12
-  n_aero         = 1
-  n_iso          = 3
-  n_zaero        = 3
-  n_algae        = 3
-  n_doc          = 2
-  n_dic          = 1
-  n_don          = 1
-  n_fed          = 1
-  n_fep          = 1
-  ice_ic         = 'internal'
-  tr_iage        = .true.
-  tr_FY          = .true.
-  tr_lvl         = .true.
-  tr_pond_lvl    = .true.
-  tr_snow        = .true.
-  snwgrain       = .true.
-  use_smliq_pnd  = .true.
-  rsnw_fall      = 54.526
-  rsnw_tmax      = 1500.0
-  snw_aging_table = 'file'
-  snw_filename    = 'ICE_MACHINE_INPUTDATA/CICE_data/forcing/snicar_drdt_bst_fit_60_c04262019.nc'
-  snw_tau_fname   = 'snowEmpiricalGrowthParameterTau'
-  snw_kappa_fname = 'snowEmpiricalGrowthParameterKappa'
-  snw_drdt0_fname = 'snowPropertyRate'
-  snw_rhos_fname  = 'nGrainAgingSnowDensity'
-  snw_Tgrd_fname  = 'nGrainAgingTempGradient'
-  snw_T_fname     = 'nGrainAgingTemperature'
-  tr_fsd         = .true.
-  tr_iso         = .true.
-  tr_aero        = .true.
-  tr_brine       = .true.
-  formdrag       = .true.
-  atmbndy        = 'similarity'
-  calc_strair    = .true.
-  hs0            = 0.0
-  z_tracers      = .true.
-  solve_zbgc     = .true.
-  skl_bgc        = .false.
-  scale_bgc      = .true.
-  tr_zaero       = .true.
-  tr_bgc_Nit     = .true.
-  tr_bgc_C       = .true.
-  tr_bgc_Am      = .true.
-  tr_bgc_Sil     = .true.
-  tr_bgc_DMS     = .true.
-  tr_bgc_PON     = .true.
-  tr_bgc_DON     = .true.
-  tr_bgc_Fe      = .true.
-  tr_bgc_hum     = .true.
-  tr_bgc_chl     = .true.
-  bgc_data_type  = 'clim'
-  tfrz_option    = 'mushy'
-  ktherm         = 2
+# Every history field in one run, layered on top of bgcz and isotope.
+# Use as: ...,histall,bgcz,isotope,histdump
+#
+# bgcz runs ice_ic='none' with no aerosols, so without the overrides below
+# every tracer field would be written as zeros and the test would cover
+# nothing.  fsd12 is deliberately not used: it also turns on wave forcing,
+# which this configuration does not want.
+
+    nilyr         = 7
+    ncat          = 5
+    nfsd          = 12
+    n_aero        = 1   # overrides bgcz
+    ice_ic        = 'internal'   # overrides bgcz
+    tr_iage       = .true.
+    tr_FY         = .true.
+    tr_lvl        = .true.
+    tr_pond_lvl   = .true.
+    tr_fsd        = .true.
+    tr_aero       = .true.   # overrides bgcz
+    formdrag      = .true.
+    atmbndy       = 'similarity'
+    calc_strair   = .true.
+    hs0           = 0.0
+    skl_bgc       = .false.
+    tr_bgc_chl    = .true.
+    bgc_data_type = 'clim'
+    ktherm        = 2
