@@ -199,8 +199,10 @@ cat <<EOFF > $file
 
    ! do not fill outer boundary if open or closed
    if (halo%ewBoundaryType == 'open' .or. &
+       halo%ewBoundaryType == 'none' .or. &
        halo%ewBoundaryType == 'closed') ewfillouter=.false.
    if (halo%nsBoundaryType == 'open' .or. &
+       halo%nsBoundaryType == 'none' .or. &
        halo%nsBoundaryType == 'closed') nsfillouter=.false.
 
    if (present(fillValue)) then

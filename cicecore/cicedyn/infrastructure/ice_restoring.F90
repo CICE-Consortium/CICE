@@ -1834,7 +1834,7 @@
       call broadcast_array(x_files_timedate, master_task)
 
 #else
-      call abort_ice(subname//' '//trim(x_option)//' ERROR: USE_NETCDF cpp not defined for '//trim(filename), &
+      call abort_ice(subname//' '//trim(x_option)//' ERROR: USE_NETCDF cpp not defined', &
          file=__FILE__, line=__LINE__)
 #endif
 

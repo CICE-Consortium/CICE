@@ -309,8 +309,8 @@
 
             ! restoring, need to watch ndtd loop, multiple restoring calls 
             ! of the same fields per timestep are incorrect
-            ! make sure the halo is updated too
-            if (k == ndtd) then
+            ! make sure the halo is updated too, only if dynamics are on
+            if (kdyn > 0 .and. k == ndtd) then
                call ice_restoring_interior('velocity')
                call stack_fields(uvel, vvel, fld2)
                call ice_haloUpdate (fld2, halo_info, &
