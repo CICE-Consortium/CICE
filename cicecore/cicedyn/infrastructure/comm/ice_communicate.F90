@@ -25,12 +25,6 @@
               create_communicator,       &
               send_to_master
 
-!-----------------------------------------------------------------------
-!
-!  generic interfaces for module procedures
-!
-!-----------------------------------------------------------------------
-
    interface send_to_master
      module procedure send_to_master_dbl,    &
                       send_to_master_dbl_1d, &
@@ -274,9 +268,6 @@
  subroutine send_to_master_dbl(scalar, src_pe)
 
 !  Sends a dbl scalar from one processor (src_pe) to the master task.
-!  Unlike broadcast_scalar, only the master task receives the value and
-!  other tasks do not wait.  This is a specific instance of the generic
-!  send_to_master interface.
 
    integer (int_kind), intent(in) :: &
      src_pe            ! processor number to send from
@@ -319,8 +310,7 @@
  subroutine send_to_master_dbl_1d(array, src_pe)
 
 !  Sends a vector dbl variable from one processor (src_pe) to the master
-!  task.  This is a specific instance of the generic send_to_master
-!  interface.
+!  task.
 
    integer (int_kind), intent(in) :: &
      src_pe            ! processor number to send from
@@ -363,7 +353,6 @@
  subroutine send_to_master_dbl_2d(array, src_pe)
 
 !  Sends a 2d dbl array from one processor (src_pe) to the master task.
-!  This is a specific instance of the generic send_to_master interface.
 
    integer (int_kind), intent(in) :: &
      src_pe            ! processor number to send from

@@ -129,7 +129,7 @@
          dump_last      , & ! write restart file on last time step
          force_restart_now, & ! force a restart now
          write_diag     , & ! write diagnostics now
-         write_diag_netcdf , & ! write netcdf diagnostics now
+         write_diagnc , & ! write netcdf diagnostics now
          write_history(max_nstrm) ! write history now
 
       character (len=1), public :: &
@@ -410,7 +410,7 @@
       write_history(:)=.false.
       write_restart=0
       write_diag=.false.
-      write_diag_netcdf=.false.
+      write_diagnc=.false.
 
       call update_date(myear,mmonth,mday,msec)
       call set_calendar(myear)
@@ -451,9 +451,8 @@
             ! grid file
             write_history(ns)=.true.
          case default
-            if (freq_now(histfreq_unit(ns), histfreq_n(ns), istep1, &
-                elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)) &
-               write_history(ns) = .true.
+            write_history(ns) = freq_now(histfreq_unit(ns), histfreq_n(ns), istep1, &
+                elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
          end select
 
       enddo
@@ -480,7 +479,7 @@
                                     elapsed_seconds)
       write_diag = freq_now(diagfreq_unit, diagfreq_n, istep, &
                             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
-      write_diag_netcdf = freq_now(diagnc_unit, diagnc_n, istep, &
+      write_diagnc = freq_now(diagnc_unit, diagnc_n, istep, &
                             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
 
       if (my_task == master_task .and. write_diag &

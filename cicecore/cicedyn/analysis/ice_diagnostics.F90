@@ -59,15 +59,12 @@
 
       real (kind=dbl_kind), parameter, public :: &
          maxval_spval = -0.9_dbl_kind*1.0e36_dbl_kind  ! spval to detect
-                 ! undefined values returned from global_maxval.  if global_maxval
-                 ! is applied to a region that does not exist (for instance
-                 ! southern hemisphere in box cases), global_maxval
-                 ! returns -1.0e36 which we want to avoid writing.  The
-                 ! return value is checked against maxval_spval before writing.
+                 ! undefined values returned from global_maxval (e.g. 
+                 ! calculating a southern hemisphere sum in a northern 
+                 ! hemisphere regional model)
 
       !-----------------------------------------------------------------
       ! Hemispheric diagnostics, for the log and the netcdf diagnostics
-      ! (ice_diagnostics_netcdf)
       !
       ! Each diagnostic is a per grid cell value that is reduced to a value
       ! for each hemisphere, either an area weighted global sum or a global
@@ -171,9 +168,8 @@
       end type hdiag_hemisphere_values
 
       logical (kind=log_kind), public :: &
-         hdiag_initialized = .false., & ! hdiag has been initialized
-         hdiag_global_on = .false.      ! conservation diagnostics are computed, for
-                                        ! the log (print_global) or netcdf
+         hdiag_global_on = .false. ! conservation diagnostics are computed, for
+                                   ! the log (print_global) or netcdf
 
       logical (kind=log_kind), dimension(2), public :: &
          hdiag_hemi          ! hemisphere has grid cells, otherwise values are missing
@@ -224,8 +220,6 @@
       real (kind=dbl_kind), dimension(icepack_max_aero) :: &
          totaeron         , & ! total aerosol mass
          totaeros             ! total aerosol mass
-
-
 
 !=======================================================================
 
@@ -336,17 +330,13 @@
       !-----------------------------------------------------------------
       ! hemispheric quantities
 
-      ! area, extent, volume, kinetic energy, albedo and maxima are the
-      ! hemispheric diagnostics also written to netcdf (hdiag_reduce)
-      ! hdiag and n_hdiag are set in init_diags, before any arrays are sized by n_hdiag
-      if (.not. hdiag_initialized) call abort_ice(subname//' ERROR: hdiag not initialized', &
-         file=__FILE__, line=__LINE__)
+      ! calculate the diagnostics per grid cell, and then reduce to hemispheric values
       allocate(hdiag_fld(nx_block,ny_block,max_blocks,n_hdiag))
       call hdiag_values_cell(hdiag_fld)
       call hdiag_reduce(hdiag_fld, c1, hdiag_n, hdiag_s)
       deallocate(hdiag_fld)
 
-      ! rms ice speed, and average ice albedo over sunlit points
+      ! calculate diagnostics which are derived from the hemispheric values
       call hdiag_derived(hdiag_n, urmsn, albtotn)
       call hdiag_derived(hdiag_s, urmss, albtots)
 
@@ -393,7 +383,7 @@
       endif      ! check_umax
 
       if (print_global) then
-         ! conservation diagnostics, the same as the netcdf diagnostics
+         ! conservation diagnostics
          call hdiag_hemisphere(hdiag_n, 1, dt, budget_n)
          call hdiag_hemisphere(hdiag_s, 2, dt, budget_s)
       endif                     ! print_global
@@ -545,7 +535,6 @@
 
         write(nu_diag,899) 'Arctic','Antarctic'
 
-        ! area and extent (aice > aice_extmin) in km^2, max strength in kN/m
         write(nu_diag,901) 'total ice area  (km^2) = ',hdiag_n(hd_aice)*m2_to_km2, &
                                                        hdiag_s(hd_aice)*m2_to_km2
         write(nu_diag,901) 'total ice extent(km^2) = ',hdiag_n(hd_extent)*m2_to_km2, &
@@ -757,7 +746,7 @@
 
       subroutine init_mass_diags(every_step)
 
-      use ice_calendar, only: write_diag, write_diag_netcdf, diagnc_unit
+      use ice_calendar, only: write_diag, write_diagnc, diagnc_unit
       use ice_constants, only: field_loc_center
       use ice_domain, only: distrb_info, nblocks
       use ice_domain_size, only: n_iso, n_aero, ncat, max_blocks
@@ -791,7 +780,7 @@
       if (present(every_step)) l_every_step = every_step
       if (.not. l_every_step) then
          if (.not. ((write_diag .and. (print_global .or. print_points)) .or. &
-                    (write_diag_netcdf .and. diagnc_unit /= 'x'))) return
+                    (write_diagnc .and. diagnc_unit /= 'x'))) return
       endif
 
       call icepack_query_tracer_flags(tr_aero_out=tr_aero, tr_pond_topo_out=tr_pond_topo)
@@ -1625,8 +1614,6 @@
 
       character(len=*), parameter :: subname = '(init_hdiag)'
 
-      if (hdiag_initialized) return
-
       call icepack_query_parameters(rhos_out=rhos)
       call icepack_query_tracer_flags(tr_pond_topo_out=tr_pond_topo, tr_brine_out=tr_brine, &
            tr_iso_out=tr_iso, tr_aero_out=tr_aero)
@@ -1709,8 +1696,6 @@
             enddo
          endif
       endif
-
-      hdiag_initialized = .true.
 
       end subroutine init_hdiag
 

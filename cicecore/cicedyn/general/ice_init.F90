@@ -213,8 +213,7 @@
         restart_deflate, restart_chunksize, restart_mod, write_histrest,&
         pointer_file,   dumpfreq_unit,  dumpfreq_n,      dump_last,     &
         diagfreq_n,     diagfreq_unit,  diagnc_unit,     diagnc_n,      &
-        diagnc_avg,                                                     &
-        diag_type,      diag_file,      history_format,                 &
+        diagnc_avg,     diag_type,      diag_file,       history_format,&
         history_root,   history_stride, history_iotasks, history_rearranger, &
         hist_time_axis,                                                 &
         print_global,   print_points,   latpnt,          lonpnt,        &
@@ -1385,44 +1384,6 @@
          abort_list = trim(abort_list)//":1"
       endif
 
-      if (diagfreq_unit /= 'y' .and. diagfreq_unit /= 'm' .and. &
-          diagfreq_unit /= 'd' .and. diagfreq_unit /= 'h' .and. &
-          diagfreq_unit /= 's' .and. diagfreq_unit /= 'n' .and. &
-          diagfreq_unit /= '1') then
-         if (my_task == master_task) then
-            write(nu_diag,*) subname//' ERROR: diagfreq_unit unknown = ',trim(diagfreq_unit)
-         endif
-         abort_list = trim(abort_list)//":76"
-      endif
-
-      if (diagnc_unit /= 'y' .and. diagnc_unit /= 'm' .and. &
-          diagnc_unit /= 'd' .and. diagnc_unit /= 'h' .and. &
-          diagnc_unit /= 's' .and. diagnc_unit /= 'n' .and. diagnc_unit /= '1' .and. &
-          diagnc_unit /= 'x') then
-         if (my_task == master_task) then
-            write(nu_diag,*) subname//' ERROR: diagnc_unit unknown = ',trim(diagnc_unit)
-         endif
-         abort_list = trim(abort_list)//":77"
-      endif
-
-      if (diagnc_n < 0) then
-         if (my_task == master_task) then
-            write(nu_diag,*) subname//' ERROR: diagnc_n must be 0 (off) or more: ',diagnc_n
-         endif
-         abort_list = trim(abort_list)//":79"
-      elseif (diagnc_n == 0) then
-         diagnc_unit = 'x'   ! off, like diagfreq_n = 0
-      endif
-
-#ifndef USE_NETCDF
-      if (diagnc_unit /= 'x') then
-         if (my_task == master_task) then
-            write(nu_diag,*) subname//' ERROR: diagnc_unit requires USE_NETCDF'
-         endif
-         abort_list = trim(abort_list)//":78"
-      endif
-#endif
-
       if (history_format /= 'cdf1'        .and. &
           history_format /= 'cdf2'        .and. &
           history_format /= 'cdf5'        .and. &
@@ -1995,6 +1956,40 @@
          endif
          abort_list = trim(abort_list)//":75"
       endif
+
+      if (len_trim(diagfreq_unit) /= 1 .or. scan(diagfreq_unit(1:1),'ymdhsn1') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagfreq_unit: '//trim(diagfreq_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1'
+         endif
+         abort_list = trim(abort_list)//":76"
+      endif
+
+      if (diagnc_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagnc_n must be 0 (off) or more: ',diagnc_n
+         endif
+         abort_list = trim(abort_list)//":79"
+      elseif (diagnc_n == 0) then
+         diagnc_unit = 'x'   ! off, like diagfreq_n = 0
+      endif
+
+      if (len_trim(diagnc_unit) /= 1 .or. scan(diagnc_unit(1:1),'ymdhsn1x') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagnc_unit: '//trim(diagnc_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1,x'
+         endif
+         abort_list = trim(abort_list)//":77"
+      endif
+
+#ifndef USE_NETCDF
+      if (diagnc_unit /= 'x') then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagnc_unit requires USE_NETCDF'
+         endif
+         abort_list = trim(abort_list)//":78"
+      endif
+#endif
 
       do n = 1,max_nstrm
          if (histfreq_base(n) /= 'init' .and. histfreq_base(n) /= 'zero') then
