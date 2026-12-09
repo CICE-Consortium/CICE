@@ -1513,7 +1513,8 @@ Diagnostic Files
 ****************
 
 Unlike the history files, which contain gridded fields, the diagnostic output (as either a text log or netcdf) only
-contains global scalars (hemispheric totals, means and maxima). It is generally small and cheap to write.
+contains global scalars (hemispheric totals, means and maxima). It is generally small in filesize
+and uses minimal compute resources to write.
 
 The hemispheric diagnostics can be written to the log file, to a netcdf file, or both.
 Both are computed by the same code, so the values are the same, but the two outputs
@@ -1561,38 +1562,42 @@ Netcdf diagnostics
 
 The netcdf file contains, for each hemisphere:
 
-- the CMIP sea-ice area, extent, volume and snow mass (``siarean``, ``siareas``,
-  ``siextentn``, ``siextents``, ``sivoln``, ``sivols``, ``sisnmassn``, ``sisnmasss``,
-  in CMIP units),
+- the sea-ice area, extent, volume and snow mass (``siarean``, ``siareas``,
+  ``siextentn``, ``siextents``, ``sivoln``, ``sivols``, ``sisnmassn``, ``sisnmasss``),
 - the kinetic energy, rms ice speed, albedo, and maximum ice volume, speed and
   strength (suffixes ``_nh`` and ``_sh``),
 - the conservation diagnostics: ice, pond and total mass, energy, salt mass and
   brine volume, the water, salt, heat and shortwave fluxes as rates (kg s-1 or W),
   and isotope and aerosol fluxes and totals.
 
-If ``diagnc_avg`` is true (the default), values are time averages
-over each interval, except the maxima, which are maxima over the interval.
-If ``diagnc_avg`` is false, the values are instantaneous.  The changes and
-conservation errors are over a single timestep, so are only written for
+The sea-ice area is the sum of ice concentration times cell area over all cells,
+and the extent is the area of cells with concentration greater than 15%.
+When comparing with sea-ice area from passive microwave observations, an area
+calculated only from cells with concentration greater than 15% is more accurate 
+(:cite:`Meier26`, section 3.4.1.3).
+
+If ``diagnc_avg`` is true (the default), values are averaged over each
+interval, and the maxima are the maximum over the interval. The time coordinate
+follows ``hist_time_axis``, as for the history files.
+If ``diagnc_avg`` is false, values are instantaneous. The changes and
+conservation errors are over a single timestep, so they are only written for
 instantaneous values.
 
-If ``write_histrest`` is true, the accumulated values are written to a restart file
-with the history restarts, in ``restart_dir`` and named from ``history_file``, for example
-**iceh_diag_1d_r.2005-01-06-00000.nc**, and read at the start of the next run so the
-averaging continues across restarts.  Otherwise the averaging restarts at the start
-of each run, so a record that spans a restart only averages the part after the
-restart, as shown by its ``time_bounds``.
-
-The file is in ``history_dir`` and named from ``history_file`` and the frequency
-(``diagnc_n`` followed by ``diagnc_unit``, with ``ts`` for timesteps and ``dom`` for
-day of month), for example **iceh_diag_1d.nc** for daily time averages or
-**iceh_diag_6h_inst.nc** for 6 hourly instantaneous values, so a run with a
-different frequency writes a new file.  If the file exists at the start of a run, records are appended to it,
-after the last record before the current model time, so records from a rerun
-are overwritten. Records after the end of the rerun are not removed, so if a rerun
-stops earlier than the original run, the file ends with records from the original run.
-For time averages, the time coordinate follows ``hist_time_axis``, as for the history files. The file format, compression and precision follow ``history_format``,
+The file is written to ``history_dir`` and its name is ``history_file``
+followed by the frequency (``diagnc_n`` and ``diagnc_unit``, with ``ts`` for
+timesteps and ``dom`` for day of month), for example **iceh_diag_1d.nc** for
+daily averages or **iceh_diag_6h_inst.nc** for 6-hourly instantaneous values.
+The format, compression and precision follow ``history_format``,
 ``history_deflate`` and ``history_precision``.
+
+If the file already exists at the start of a run, records are appended to it,
+and records from a rerun overwrite the earlier ones. If a rerun stops before the
+end of the original run, the later records from the original run remain in the file.
+
+If ``write_histrest`` is true, the partial averages are written to a restart file
+in ``restart_dir`` with the history restarts, for example
+**iceh_diag_1d_r.2005-01-06-00000.nc**, and read at the start of the next run so
+averaging continues across restarts.
 
 Other diagnostics
 -----------------
