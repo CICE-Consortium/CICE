@@ -690,7 +690,7 @@
                enddo
                deallocate(ftime)
                if (nrec_diagnc < ntime) then
-                  write(nu_diag,*) subname,' WARNING: overwriting records from ', &
+                  write(nu_diag,'(2a,i0,a,i0)') subname,' WARNING: overwriting records from ', &
                                    nrec_diagnc+1,' of ',ntime
                endif
             endif

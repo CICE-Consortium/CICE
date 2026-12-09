@@ -12,7 +12,8 @@
 
       use ice_kinds_mod
       use ice_blocks, only: nx_block, ny_block
-      use ice_communicate, only: my_task, master_task, send_to_master
+      use ice_communicate, only: my_task, master_task
+      use ice_broadcast, only: send_to_master
       use ice_constants, only: c0, c1
       use ice_calendar, only: istep1
       use ice_domain_size, only: nslyr

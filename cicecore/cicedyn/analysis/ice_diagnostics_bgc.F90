@@ -11,7 +11,8 @@
       module ice_diagnostics_bgc
 
       use ice_kinds_mod
-      use ice_communicate, only: my_task, master_task, send_to_master
+      use ice_communicate, only: my_task, master_task
+      use ice_broadcast, only: send_to_master
       use ice_constants, only: c0, mps_to_cmpdy, c100, p5, c1
       use ice_fileunits, only: nu_diag
       use ice_fileunits, only: flush_fileunit
