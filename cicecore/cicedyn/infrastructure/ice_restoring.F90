@@ -2087,17 +2087,17 @@
          elseif (ntime == 1) then      ! extend data start of cycle
             ntimem1 = ntime
          endif
-      elseif (x_cycling == 'extendoff') then  ! always extend the data
+      elseif (x_cycling == 'extendoff') then  ! turn off restoring outside time axis
          if (m == x_files_timesize+1) then    ! extend data end of cycle
-            write(nu_diag,*) subname,' set x_on to false'
+!            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
             x_on = .false.
             return
          elseif (ntime == 1) then      ! extend data start of cycle
-            write(nu_diag,*) subname,' set x_on to false'
+!            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
             x_on = .false.
             return
          endif
-      else
+      elseif (x_cycling == 'none') then  ! did not find valid data
          if (ntime == 1 .or. .not.foundtime) then
             call abort_ice(subname//' ERROR: failed to find valid times in time axis ', &
                            file=__FILE__, line=__LINE__)
@@ -2223,9 +2223,9 @@
                            file=__FILE__, line=__LINE__)
          endif
 
-         if (my_task == master_task) then
-            write(nu_diag,'(2a,2f10.4)') subname,' interpolate wgt1, wgt2 = ',wgt1,wgt2
-         endif
+!         if (my_task == master_task) then
+!            write(nu_diag,'(2a,2f10.4)') subname,' interpolate wgt1, wgt2 = ',wgt1,wgt2
+!         endif
 
          if (do_aice_x) aice_x = aice_x1 * wgt1 + aice_x2 * wgt2
          if (do_vice_x) vice_x = vice_x1 * wgt1 + vice_x2 * wgt2

@@ -430,18 +430,19 @@ same or different MPI tasks.  Neighbor data is communicated between
 blocks by filling the local block halos via the *ice_HaloUpdate* method.  The HaloUpdate 
 also computes values on the outer halo, at the edge (or outer boundary) of the grid.
 
-The exterior Boundary conditions are defined by the ``ns_boundary_type`` and ``ew_boundary_type``
-namelist inputs.  Valid values are ``open``, ``closed``, ``cyclic``, ``zero_gradient``,
-and ``linear_extrap``.  In addition,
-``tripole`` and ``tripoleT`` are options for the ``ns_boundary_type``.
+The exterior boundary conditions are defined by the ``ns_boundary_type`` and ``ew_boundary_type``
+namelist inputs.  Valid values are ``none``, ``open``, ``closed``, ``cyclic``, ``zero_gradient``,
+and ``linear_extrap``.  In addition, ``tripole`` and ``tripoleT`` are options for the ``ns_boundary_type``.
 ``closed`` imposes a land mask on the boundary with a two gridcell depth
 and is only supported for rectangular grids.  ``zero_gradient`` and ``linear_extrap``
 apply boundary conditions of zero or constant gradient values based on 
 interior values near the boundary.  ``cyclic`` boundary conditions communicate
-neighbor data from the opposite side of the grid.  ``open`` boundary conditions
-do not impose any values on the boundary and should only be used if the boundary is in
+neighbor data from the opposite side of the grid.  ``none`` and ``open`` boundary conditions
+do not impose any values on the boundary but the ``open`` boundary condition will allow
+the setboundary feature to be used.  In general, ``none`` should only be used 
+if the boundary is in
 land (as is often the case for displaced pole grids in the north/south direction) or more
-generally, if sea ice will never occur on the boundary.  In that case, ``open``, ``closed``,
+generally, if sea ice will never occur on the boundary.  In that case, ``none``, ``open``, ``closed``,
 ``zero_gradient``, and ``linear_extrap`` should produce identical results for that
 boundary.  The ``zero_gradient`` and  ``linear_extrap`` boundary conditions provide
 a regional grid capability, but may produce nonphysical values such as negative 
@@ -450,26 +451,40 @@ ice thickness.
 In the displaced-pole global grids, the mask (kmt) file has at least one row of 
 grid cells along the north and south boundaries that is land.  Along the east/west 
 domain boundaries, periodic conditions wrap the domain around the globe.  In
-this example,
-the appropriate namelist settings are ``ns_boundary_type`` = ``open``,
+this example, the appropriate namelist settings are ``ns_boundary_type`` = ``none``,
 ``ew_boundary_type`` = ``cyclic``.
 
 For a regional grid, the halo data associated with the exterior boundaries can also be
-specified using the ``set_boundary_flds`` namelist option which takes an array of strings
-that define which fields to set.  The boundary update
-is carried out with a call to *ice_restoring_halo* method in the file **ice_restoring.F90**.
-The exterior boundary data is set with the ``restore_data`` namelist option and the halo
-is always explicitly set to the boundary data, not restored, despite some of the naming conventions.
-See :ref:`restoring` for more information about restoring data.  In practice, these restoring
-files must include the halo to support specifying regional boundary conditions.
+specified explicitly for a subset of model fields using the ``setboundary`` namelist options.  
+``setboundary_ice`` is a logical that turns on the setboundary feature.
+``setboundary_data`` specifies the type of data
+to be used on the exterior halo.  Options include ``initial`` which uses the initial conditions,
+``defined`` which uses a model defined state hardwired into the code, ``snapshots``
+which read a data file at each model timestep, and ``files`` which reads one or more files
+containing a CF compliant time axis that is then interpolated to the model timestep.  ``setboundary_files``
+specifies a list of files for use with ``setboundary_data`` = ``files`` or a single file prefix
+with ``setboundary_data`` = ``snapshots``.  The model will generate instantaneous filesnames
+of the form {setboundary_files}yyyymmddsssss.nc for snapshots.  The files read by the setboundary 
+feature MUST BE extended grid files on the model grid.  No spatial interpolation is supported
+at this time.  Several different fields can be specified on the boundary including aice, vice, and
+vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
+the ``setboundary_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
+specifying more than one of aice, aicen, or hice.  The
+input data should contain variables with these names except for the tracers which are more compilicated.
+See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.  In practice,
+the setboundary feature shares infrastructure with the interior restoring feature, ref:`restoring`
+and calls the *ice_restoring_setboundary* subroutine in **ice_restoring.F90** to implement the
+feature even though the setboundary feature is only restoring data in the sense that the restoring
+timescale is instantaneous.  The *ice_restoring_setboundary* subroutine can be called as often
+as needed to update the external halo.
 
 For regional grids, open boundary conditions (``open``, ``zero_gradient``, ``linear_extrap``) with
-or without boundary restoring are typically set.  In this case, ``nghost`` should be set to 2 in
+or without explicit setboundary values are typically used.  In these cases, ``nghost`` should be set to 2 in
 the ice namelist to support the remap advection scheme.  In practice,
-if specifying boundary conditions via ``set_boundary_flds``, this means the extended restoring files 
-will be 2 gridcells wider than the active domain in each direction.
+if specifying boundary conditions via ``setboundary_flds``, this means the extended restoring files 
+will need to be 2 gridcells wider than the active domain in each direction.
 
-To produce exact restarts with boundary restoring, set ``restart_ext`` = true in namelist
+To produce exact restarts with the setboundary feature, set ``restart_ext`` = ``.true.`` in namelist
 to generate extended-grid restart files.
 On tripole grids, the order of operations used for calculating elements
 of the stress tensor can differ on either side of the fold, leading to
@@ -488,35 +503,38 @@ Interior Restoring
 *******************
 
 CICE supports interior restoring, defined as restoring or nudging to a dataset in the active part of 
-the grid.  The namelist variable ``restore_ice`` 
+the interior grid.  The namelist variable ``restore_ice`` 
 turns on the interior restoring capability.  That interior restoring is controlled by
-the namelists ``restore_data``, ``restore_flds``, ``restore_mask``, ``restore_width``, and
+the namelists ``restore_data``, ``restore_files``, ``restore_ext``, ``restore_flds``, 
+``restore_cycling``, ``restore_mask``, ``restore_width``, and
 ``restore_timescale``.  The interior restoring is implemented in **ice_restoring.F90** and
-called using the *ice_restoring_interior* method.  In many ways, the interior restoring
-implementation is a framework for creating user defined implementations in the **ice_restoring.F90**
-file.
+called using the *ice_restoring_interior* method.  The *ice_restoring_interior* subroutine should
+be called once per timestep for each restoring field because the restoring forcing associated
+with the specified timescale is related to the model timestep.
 
-``restore_data`` sets the restoring data via a call to *ice_restoring_getdata*.  The data
-is stored in arrays named aicen_restoring, uvel_restoring, and similar.  Users just need to
-load those arrays with the restoring data, both for the interior restoring and the exterior
-boundary.  The CICE calendar provides several methods for computing time differences if
-time interpolation is desirable.
-
-``restore_flds`` specifies the interior restoring fields.  This is an array of strings and
-supports only model defined options.  The restoring occurs in subroutine *restore_cells* in 
-**ice_restoring.F90** and the restoring is called from various points in the model timestep
-via a call to subroutine *ice_restoring_interior*.  A similar implementation supports the
-exterior boundary restoring via a call to *ice_restoring_halo* and the namelist ``set_boundary_flds``.
-The interior restoring strength is defined by the ratio of the model timestep to the restoring time.  
-It's important to remember to call the interior restoring only once per timestep for each variable 
-to ensure the restoring forcing is consistent with the namelist settings.
-
+``restore_data`` specifies the type of data to be used.  Options include ``initial`` which uses the 
+model initial conditions,
+``defined`` which uses a model defined state hardwired into the code, ``snapshots``
+which read a data file at each model timestep, and ``files`` which reads one or more files
+containing a CF compliant time axis that is then interpolated to the model timestep.  ``restore_files``
+specifies a list of files for use with ``restore_data`` = ``files`` or a single file prefix
+with ``restore_data`` = ``snapshots``.  The model will generate instantaneous filesnames
+of the form {restore_files}yyyymmddsssss.nc for snapshots.  The files read do not have to be
+extended grid files, but if they are, ``restore_ext`` should be set to true.
+No spatial interpolation is supported
+at this time.  Several different fields can be restored in the interior including aice, vice, and
+vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
+the ``restore_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
+specifying more than one of aice, aicen, or hice.  The
+input data should contain variables with these names except for the tracers which are more compilicated.
+See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.
 The interior restoring strength is specified by the ``restore_mask``, ``restore_width``, and
 ``restore_timescale`` namelist.  These specify where and how strong to restore the interior
-data.
+data.  The ``restore_timescale`` is in days where a value of 0 represents instantaneous restoring.
 
-The Consortium is always happy to include updates to the restoring implementation to support 
-particular application specific needs.
+When restoring is applied to the interior, a haloUpdate immediately follows to keep the block halo
+up to date.  Restoring the interior can lead to instabilities in the model state, loss of conservation properties,
+or issues with model enthalpy.
 
 *****
 Masks
