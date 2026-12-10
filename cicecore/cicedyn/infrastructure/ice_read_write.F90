@@ -2967,6 +2967,7 @@
                                      ref_sec, ref_sec_per_unit)
 
       use ice_constants, only: c1, c60, c3600, c86400
+      use ice_calendar, only: lower_case
 
       integer (kind=int_kind), intent(in) :: &
          fid                 ! file id
@@ -3020,10 +3021,7 @@
             status = nf90_get_att(fid, varid, 'units', units)
             call ice_check_nc(status, subname//' ERROR: Cannot get units of '//trim(varname), &
                               file=__FILE__, line=__LINE__)
-            do i = 1, len_trim(units)
-               if (units(i:i) >= 'A' .and. units(i:i) <= 'Z') &
-                  units(i:i) = achar(iachar(units(i:i)) + 32)
-            enddo
+            units = lower_case(trim(units))
 
             ! 1) the time unit, before "since"
             isince = index(units, ' since ')
@@ -3069,7 +3067,7 @@
             ref_year  = nint(field(1))
             ref_month = nint(field(2))
             ref_day   = nint(field(3))
-            ref_sec   = nint(field(4)*3600.0_dbl_kind + field(5)*60.0_dbl_kind + field(6))
+            ref_sec   = nint(field(4)*c3600 + field(5)*c60 + field(6))
 
             if (ntok < 3 .or. ref_month < 1 .or. ref_month > 12 .or. &
                 ref_day < 1 .or. ref_day > 31 .or. ref_sec < 0 .or. ref_sec >= 86400) then
