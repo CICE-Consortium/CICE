@@ -2051,22 +2051,20 @@
       ! Drheo(i,j,7) corresponds to str(i+1,j,7)
       ! Drheo(i,j,8) corresponds to str(i+1,j+1,8))
 
+      ! Each term perturbs one velocity component by one.  That perturbation is
+      ! one-hot, so every strain rate collapses to a single grid metric or to
+      ! exactly zero, and the stresses below are written in that reduced form
+      ! rather than obtained from strain_rates.
+
 
       !-----------------------------------------------------------------
-      ! Term 1: u component, T cell i,j.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 1: u component, T cell i,j
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
             i  = indxUi(ij)
             j  = indxUj(ij)
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2142,8 +2140,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 2: u component, T cell i+1,j.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 2: u component, T cell i+1,j
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2152,12 +2149,6 @@
             i  = iu + 1
             j  = ju
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2230,8 +2221,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 3: u component, T cell i,j+1.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 3: u component, T cell i,j+1
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2240,12 +2230,6 @@
             i  = iu
             j  = ju + 1
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2318,8 +2302,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 4: u component, T cell i+1,j+1.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 4: u component, T cell i+1,j+1
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2328,12 +2311,6 @@
             i  = iu + 1
             j  = ju + 1
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2410,20 +2387,13 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 5: v component, T cell i,j.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 5: v component, T cell i,j
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
             i  = indxUi(ij)
             j  = indxUj(ij)
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2496,8 +2466,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 6: v component, T cell i,j+1.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 6: v component, T cell i,j+1
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2506,12 +2475,6 @@
             i  = iu
             j  = ju + 1
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2584,8 +2547,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 7: v component, T cell i+1,j.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 7: v component, T cell i+1,j
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2594,12 +2556,6 @@
             i  = iu + 1
             j  = ju
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
@@ -2672,8 +2628,7 @@
          enddo                     ! ij
 
       !-----------------------------------------------------------------
-      ! Term 8: v component, T cell i+1,j+1.  The perturbing velocity is one-hot,
-      ! so each strain rate is a single grid metric or exactly zero.
+      ! Term 8: v component, T cell i+1,j+1
       !-----------------------------------------------------------------
          do ij = 1, icellU
 
@@ -2682,12 +2637,6 @@
             i  = iu + 1
             j  = ju + 1
 
-         !-----------------------------------------------------------------
-         ! strain rates
-         ! NOTE these are actually strain rates * area  (m^2/s)
-         !-----------------------------------------------------------------
-            ! strain rates reduce to a single metric or exactly zero,
-            ! because the velocity is one-hot (see the commit message)
          !-----------------------------------------------------------------
          ! the stresses                            ! kg/s^2
          ! (1) northeast, (2) northwest, (3) southwest, (4) southeast
