@@ -1,5 +1,5 @@
 # Pond scheme swap for the second half of the all-field history check.
-# Use as: ...,histall,bgcz,fsd12,isotope,histdump,histdumptopo
+# Use as: ...,histall,bgcz,isotope,histdump,histdumptopo
 
     tr_pond_lvl    = .false.
     tr_pond_topo   = .true.
