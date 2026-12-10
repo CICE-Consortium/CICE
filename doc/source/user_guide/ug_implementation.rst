@@ -1598,6 +1598,8 @@ If ``write_histrest`` is true, the partial averages are written to a restart fil
 in ``restart_dir`` with the history restarts, for example
 **iceh_diag_1d_r.2005-01-06-00000.nc**, and read at the start of the next run so
 averaging continues across restarts.
+The **diagncr** settings option tests this: the restart test compares the netcdf
+diagnostics file and its restart file with those from the continuous run.
 
 Other diagnostics
 -----------------
