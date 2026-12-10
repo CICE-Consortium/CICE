@@ -2051,10 +2051,13 @@
       ! Drheo(i,j,7) corresponds to str(i+1,j,7)
       ! Drheo(i,j,8) corresponds to str(i+1,j+1,8))
 
-      ! Each term perturbs one velocity component by one.  That perturbation is
-      ! one-hot, so every strain rate collapses to a single grid metric or to
-      ! exactly zero, and the stresses below are written in that reduced form
-      ! rather than obtained from strain_rates.
+      ! Each term perturbs one velocity component by one and leaves the
+      ! others at zero.  A strain rate is a sum of metric*velocity products
+      ! over the four surrounding points, so only the perturbed point
+      ! contributes: the strain rate is that point's metric, or exactly
+      ! zero where the perturbed component does not enter it.  The stresses
+      ! below are written in that reduced form rather than obtained from
+      ! strain_rates.
 
 
       !-----------------------------------------------------------------
