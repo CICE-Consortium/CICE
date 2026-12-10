@@ -24,14 +24,13 @@
 
       implicit none
       private
-      public :: set_evp_parameters, stepu, stepuv_CD, stepu_C, stepv_C, &
-                principal_stress, init_dyn_shared, dyn_prep1, dyn_prep2, dyn_finish, &
-                seabed_stress_factor_LKD, seabed_stress_factor_prob, &
-                deformations, deformationsC_T, deformationsCD_T, &
-                strain_rates, strain_rates_T, strain_rates_U, &
-                visc_replpress, &
-                dyn_haloUpdate, &
-                stack_fields, unstack_fields
+      public :: set_evp_parameters, stepu, stepuv_CD, stepu_C, stepv_C,  &
+                principal_stress, init_dyn_shared, dyn_prep1, dyn_prep2, &
+                dyn_finish, seabed_stress_factor_LKD,                    &
+                seabed_stress_factor_prob, deformations, deformationsC_T,&
+                deformationsCD_T, strain_rates, strain_rates_scalar,     &
+                strain_rates_T, strain_rates_U, visc_replpress, calc_delta,          &
+                dyn_haloUpdate, stack_fields, unstack_fields
 
       ! namelist parameters
 
@@ -271,10 +270,10 @@
       use ice_boundary, only: ice_halo, ice_haloUpdate
       use ice_domain, only: nblocks, halo_dynbundle, blocks_ice, halo_info
       use ice_flux, only: &
-          stressp_1, stressp_2, stressp_3, stressp_4, &
-          stressm_1, stressm_2, stressm_3, stressm_4, &
+          stressp_1, stressp_2, stressp_3, stressp_4,     &
+          stressm_1, stressm_2, stressm_3, stressm_4,     &
           stress12_1, stress12_2, stress12_3, stress12_4, &
-          stresspT, stressmT, stress12T, &
+          stresspT, stressmT, stress12T,                  &
           stresspU, stressmU, stress12U
       use ice_state, only: uvel, vvel, uvelE, vvelE, uvelN, vvelN
       use ice_grid, only: ULAT, NLAT, ELAT, tarea, HTE, HTN
@@ -1752,6 +1751,7 @@
 !
 ! 2019: subroutine created by Philippe Blain, ECCC
 ! 2026: JF Lemieux added calculation of Deltapp
+! 2026: Till Rasmussen modified implementation of Deltapp
 
 ! Lemieux, J. F. et al. Consistent ridging and opening coefficients 
 ! for multi-category sea ice models with modified viscous-plastic 
@@ -1843,21 +1843,15 @@
                             Deltase,    Deltasw     )
 
          !-----------------------------------------------------------------
-         ! Deltapp is also required for mechanical redistribution
-         !-----------------------------------------------------------------
-         call strain_rates_Deltapp (nx_block,     ny_block,     &
-                                       i,            j,         &
-                                       uvel,         vvel,      &
-                                       dxT,          dyT,       &
-                                       cxp,          cyp,       &
-                                       cxm,          cym,       &
-                                       Deltappne,    Deltappnw, &
-                                       Deltappse,    Deltappsw  )
-
-         !-----------------------------------------------------------------
          ! deformations for mechanical redistribution
          !-----------------------------------------------------------------
          divu(i,j) = p25*(divune + divunw + divuse + divusw) * tarear(i,j)
+
+         call calc_delta(divune    , divunw    , divusw    , divuse    , &
+                         tensionne , tensionnw , tensionsw , tensionse , &
+                         shearne   , shearnw   , shearsw   , shearse   , &
+                         epp2i     ,                                     &
+                         Deltappne , Deltappnw , Deltappsw , Deltappse   )
 
          numetp=p25*(Deltappne + Deltappnw + Deltappse + Deltappsw)
          nume=numetp**2
@@ -2106,26 +2100,109 @@
     end subroutine deformationsC_T
 
 !=======================================================================
-! Compute strain rates
+! Compute strain rates at the four corners of a T cell.  Takes values
+! rather than arrays so that block and gathered 1-D callers share one
+! implementation.
 !
-! author: Elizabeth C. Hunke, LANL
-!
+! authors: Elizabeth C. Hunke, LANL
 ! 2019: subroutine created by Philippe Blain, ECCC
+! 2026: Updated by Till Rasmussen, DMI
 
-      subroutine strain_rates (nx_block,   ny_block,   &
-                               i,          j,          &
-                               uvel,       vvel,       &
-                               dxT,        dyT,        &
-                               cxp,        cyp,        &
-                               cxm,        cym,        &
-                               divune,     divunw,     &
-                               divuse,     divusw,     &
-                               tensionne,  tensionnw,  &
-                               tensionse,  tensionsw,  &
-                               shearne,    shearnw,    &
-                               shearse,    shearsw,    &
-                               Deltane,    Deltanw,    &
-                               Deltase,    Deltasw     )
+      subroutine strain_rates_scalar (uvelNE   , uvelNW,     &
+                                      uvelSE   , uvelSW,     &
+                                      vvelNE   , vvelNW,     &
+                                      vvelSE   , vvelSW,     &
+                                      dxT      , dyT,        &
+                                      cxp      , cyp,        &
+                                      cxm      , cym,        &
+                                      divune   , divunw,     &
+                                      divuse   , divusw,     &
+                                      tensionne, tensionnw,  &
+                                      tensionse, tensionsw,  &
+                                      shearne  , shearnw,    &
+                                      shearse  , shearsw     )
+
+      real (kind=dbl_kind), intent(in) :: &
+        uvelNE   , & ! uvel(i  ,j  ), x-component of velocity at northeast corner (m/s)
+        uvelNW   , & ! uvel(i-1,j  ), x-component of velocity at northwest corner (m/s)
+        uvelSE   , & ! uvel(i  ,j-1), x-component of velocity at southeast corner (m/s)
+        uvelSW   , & ! uvel(i-1,j-1), x-component of velocity at southwest corner (m/s)
+        vvelNE   , & ! vvel(i  ,j  ), y-component of velocity at northeast corner (m/s)
+        vvelNW   , & ! vvel(i-1,j  ), y-component of velocity at northwest corner (m/s)
+        vvelSE   , & ! vvel(i  ,j-1), y-component of velocity at southeast corner (m/s)
+        vvelSW   , & ! vvel(i-1,j-1), y-component of velocity at southwest corner (m/s)
+        dxT      , & ! width of T-cell through the middle (m)
+        dyT      , & ! height of T-cell through the middle (m)
+        cyp      , & ! 1.5*HTE - 0.5*HTW
+        cxp      , & ! 1.5*HTN - 0.5*HTS
+        cym      , & ! 0.5*HTE - 1.5*HTW
+        cxm          ! 0.5*HTN - 1.5*HTS
+
+      real (kind=dbl_kind), intent(out):: &           ! at each corner :
+        divune, divunw, divuse, divusw            , & ! divergence
+        tensionne, tensionnw, tensionse, tensionsw, & ! tension
+        shearne, shearnw, shearse, shearsw            ! shearing
+
+      character(len=*), parameter :: subname = '(strain_rates_scalar)'
+
+      !-----------------------------------------------------------------
+      ! strain rates
+      ! NOTE these are actually strain rates * area  (m^2/s)
+      !-----------------------------------------------------------------
+
+      ! divergence  =  e_11 + e_22
+      divune    = cyp*uvelNE - dyT*uvelNW &
+                + cxp*vvelNE - dxT*vvelSE
+      divunw    = cym*uvelNW + dyT*uvelNE &
+                + cxp*vvelNW - dxT*vvelSW
+      divusw    = cym*uvelSW + dyT*uvelSE &
+                + cxm*vvelSW + dxT*vvelNW
+      divuse    = cyp*uvelSE - dyT*uvelSW &
+                + cxm*vvelSE + dxT*vvelNE
+
+      ! tension strain rate  =  e_11 - e_22
+      tensionne = -cym*uvelNE - dyT*uvelNW &
+                +  cxm*vvelNE + dxT*vvelSE
+      tensionnw = -cyp*uvelNW + dyT*uvelNE &
+                +  cxm*vvelNW + dxT*vvelSW
+      tensionsw = -cyp*uvelSW + dyT*uvelSE &
+                +  cxp*vvelSW - dxT*vvelNW
+      tensionse = -cym*uvelSE - dyT*uvelSW &
+                +  cxp*vvelSE - dxT*vvelNE
+
+      ! shearing strain rate  =  2*e_12
+      shearne = -cym*vvelNE - dyT*vvelNW &
+              -  cxm*uvelNE - dxT*uvelSE
+      shearnw = -cyp*vvelNW + dyT*vvelNE &
+              -  cxm*uvelNW - dxT*uvelSW
+      shearsw = -cyp*vvelSW + dyT*vvelSE &
+              -  cxp*uvelSW + dxT*uvelNW
+      shearse = -cym*vvelSE - dyT*vvelSW &
+              -  cxp*uvelSE + dxT*uvelNE
+
+      end subroutine strain_rates_scalar
+
+!=======================================================================
+! The block form: reads the stencil out of the arrays and defers to
+! strain_rates_scalar.  Kept so block callers need not spell out fourteen
+! index expressions apiece.
+!
+! authors: Elizabeth C. Hunke, LANL
+
+      subroutine strain_rates (nx_block , ny_block ,  &
+                               i        , j        ,  &
+                               uvel     , vvel     ,  &
+                               dxT      , dyT      ,  &
+                               cxp      , cyp      ,  &
+                               cxm      , cym      ,  &
+                               divune   , divunw   ,  &
+                               divuse   , divusw   ,  &
+                               tensionne, tensionnw,  &
+                               tensionse, tensionsw,  &
+                               shearne  , shearnw  ,  &
+                               shearse  , shearsw  ,  &
+                               Deltane  , Deltanw  ,  &
+                               Deltase  , Deltasw       )
 
       integer (kind=int_kind), intent(in) :: &
          nx_block, ny_block    ! block dimensions
@@ -2143,7 +2220,7 @@
          cym      , & ! 0.5*HTE - 1.5*HTW
          cxm          ! 0.5*HTN - 1.5*HTS
 
-      real (kind=dbl_kind), intent(out):: &           ! at each corner :
+      real (kind=dbl_kind), intent(out)::           & ! at each corner :
         divune, divunw, divuse, divusw            , & ! divergence
         tensionne, tensionnw, tensionse, tensionsw, & ! tension
         shearne, shearnw, shearse, shearsw        , & ! shearing
@@ -2151,140 +2228,28 @@
 
       character(len=*), parameter :: subname = '(strain_rates)'
 
-      !-----------------------------------------------------------------
-      ! strain rates
-      ! NOTE these are actually strain rates * area  (m^2/s)
-      !-----------------------------------------------------------------
-
-      ! divergence  =  e_11 + e_22
-      divune    = cyp(i,j)*uvel(i  ,j  ) - dyT(i,j)*uvel(i-1,j  ) &
-                + cxp(i,j)*vvel(i  ,j  ) - dxT(i,j)*vvel(i  ,j-1)
-      divunw    = cym(i,j)*uvel(i-1,j  ) + dyT(i,j)*uvel(i  ,j  ) &
-                + cxp(i,j)*vvel(i-1,j  ) - dxT(i,j)*vvel(i-1,j-1)
-      divusw    = cym(i,j)*uvel(i-1,j-1) + dyT(i,j)*uvel(i  ,j-1) &
-                + cxm(i,j)*vvel(i-1,j-1) + dxT(i,j)*vvel(i-1,j  )
-      divuse    = cyp(i,j)*uvel(i  ,j-1) - dyT(i,j)*uvel(i-1,j-1) &
-                + cxm(i,j)*vvel(i  ,j-1) + dxT(i,j)*vvel(i  ,j  )
-
-      ! tension strain rate  =  e_11 - e_22
-      tensionne = -cym(i,j)*uvel(i  ,j  ) - dyT(i,j)*uvel(i-1,j  ) &
-                +  cxm(i,j)*vvel(i  ,j  ) + dxT(i,j)*vvel(i  ,j-1)
-      tensionnw = -cyp(i,j)*uvel(i-1,j  ) + dyT(i,j)*uvel(i  ,j  ) &
-                +  cxm(i,j)*vvel(i-1,j  ) + dxT(i,j)*vvel(i-1,j-1)
-      tensionsw = -cyp(i,j)*uvel(i-1,j-1) + dyT(i,j)*uvel(i  ,j-1) &
-                +  cxp(i,j)*vvel(i-1,j-1) - dxT(i,j)*vvel(i-1,j  )
-      tensionse = -cym(i,j)*uvel(i  ,j-1) - dyT(i,j)*uvel(i-1,j-1) &
-                +  cxp(i,j)*vvel(i  ,j-1) - dxT(i,j)*vvel(i  ,j  )
-
-      ! shearing strain rate  =  2*e_12
-      shearne = -cym(i,j)*vvel(i  ,j  ) - dyT(i,j)*vvel(i-1,j  ) &
-              -  cxm(i,j)*uvel(i  ,j  ) - dxT(i,j)*uvel(i  ,j-1)
-      shearnw = -cyp(i,j)*vvel(i-1,j  ) + dyT(i,j)*vvel(i  ,j  ) &
-              -  cxm(i,j)*uvel(i-1,j  ) - dxT(i,j)*uvel(i-1,j-1)
-      shearsw = -cyp(i,j)*vvel(i-1,j-1) + dyT(i,j)*vvel(i  ,j-1) &
-              -  cxp(i,j)*uvel(i-1,j-1) + dxT(i,j)*uvel(i-1,j  )
-      shearse = -cym(i,j)*vvel(i  ,j-1) - dyT(i,j)*vvel(i-1,j-1) &
-              -  cxp(i,j)*uvel(i  ,j-1) + dxT(i,j)*uvel(i  ,j  )
+      call strain_rates_scalar (uvel(i  ,j  ), uvel(i-1,j  ), &
+                                uvel(i  ,j-1), uvel(i-1,j-1), &
+                                vvel(i  ,j  ), vvel(i-1,j  ), &
+                                vvel(i  ,j-1), vvel(i-1,j-1), &
+                                dxT (i  ,j  ), dyT (i  ,j  ), &
+                                cxp (i  ,j  ), cyp (i  ,j  ), &
+                                cxm (i  ,j  ), cym (i  ,j  ), &
+                                divune       , divunw       , &
+                                divuse       , divusw       , &
+                                tensionne    , tensionnw    , &
+                                tensionse    , tensionsw    , &
+                                shearne      , shearnw      , &
+                                shearse      , shearsw          )
 
       ! Delta (in the denominator of zeta, eta)
-      Deltane = sqrt(divune**2 + e_factor*(tensionne**2 + shearne**2))
-      Deltanw = sqrt(divunw**2 + e_factor*(tensionnw**2 + shearnw**2))
-      Deltasw = sqrt(divusw**2 + e_factor*(tensionsw**2 + shearsw**2))
-      Deltase = sqrt(divuse**2 + e_factor*(tensionse**2 + shearse**2))
+      call calc_delta(divune    , divunw    , divusw    , divuse    , &
+                      tensionne , tensionnw , tensionsw , tensionse , &
+                      shearne   , shearnw   , shearsw   , shearse   , &
+                      e_factor  ,                                     &
+                      Deltane   , Deltanw   , Deltasw   , Deltase     )
 
       end subroutine strain_rates
-
-!=======================================================================
-! Compute strain rates Deltapp for mechanical redistribution
-!
-! author: JF Lemieux, ECCC
-! Sept 2026
-!
-! Lemieux, J. F. et al. Consistent ridging and opening coefficients 
-! for multi-category sea ice models with modified viscous-plastic 
-! rheologies, under review.
-! 
-! Deltapp is called Delta_G in Lemieux et al. paper.
-
-      subroutine strain_rates_Deltapp (nx_block,     ny_block,     &
-                                       i,            j,            &
-                                       uvel,         vvel,         &
-                                       dxT,          dyT,          &
-                                       cxp,          cyp,          &
-                                       cxm,          cym,          &
-                                       Deltappne,    Deltappnw,    &
-                                       Deltappse,    Deltappsw  )
-
-      integer (kind=int_kind), intent(in) :: &
-         nx_block, ny_block    ! block dimensions
-
-      integer (kind=int_kind), intent(in) :: &
-         i, j                  ! indices
-
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-         uvel     , & ! x-component of velocity (m/s)
-         vvel     , & ! y-component of velocity (m/s)
-         dxT      , & ! width of T-cell through the middle (m)
-         dyT      , & ! height of T-cell through the middle (m)
-         cyp      , & ! 1.5*HTE - 0.5*HTW
-         cxp      , & ! 1.5*HTN - 0.5*HTS
-         cym      , & ! 0.5*HTE - 1.5*HTW
-         cxm          ! 0.5*HTN - 1.5*HTS
-
-      real (kind=dbl_kind), intent(out):: &                    ! at each corner:
-        Deltappne, Deltappnw, Deltappse, Deltappsw ! Deltapp
-
-      character(len=*), parameter :: subname = '(strain_rates)'
-
-      ! local variables
-      
-      real (kind=dbl_kind) :: &                       ! at each corner :
-        divune, divunw, divuse, divusw            , & ! divergence
-        tensionne, tensionnw, tensionse, tensionsw, & ! tension
-        shearne, shearnw, shearse, shearsw            ! shearing      
-
-      !-----------------------------------------------------------------
-      ! strain rates
-      ! NOTE these are actually strain rates * area  (m^2/s)
-      !-----------------------------------------------------------------
-
-      ! divergence  =  e_11 + e_22
-      divune    = cyp(i,j)*uvel(i  ,j  ) - dyT(i,j)*uvel(i-1,j  ) &
-                + cxp(i,j)*vvel(i  ,j  ) - dxT(i,j)*vvel(i  ,j-1)
-      divunw    = cym(i,j)*uvel(i-1,j  ) + dyT(i,j)*uvel(i  ,j  ) &
-                + cxp(i,j)*vvel(i-1,j  ) - dxT(i,j)*vvel(i-1,j-1)
-      divusw    = cym(i,j)*uvel(i-1,j-1) + dyT(i,j)*uvel(i  ,j-1) &
-                + cxm(i,j)*vvel(i-1,j-1) + dxT(i,j)*vvel(i-1,j  )
-      divuse    = cyp(i,j)*uvel(i  ,j-1) - dyT(i,j)*uvel(i-1,j-1) &
-                + cxm(i,j)*vvel(i  ,j-1) + dxT(i,j)*vvel(i  ,j  )
-
-      ! tension strain rate  =  e_11 - e_22
-      tensionne = -cym(i,j)*uvel(i  ,j  ) - dyT(i,j)*uvel(i-1,j  ) &
-                +  cxm(i,j)*vvel(i  ,j  ) + dxT(i,j)*vvel(i  ,j-1)
-      tensionnw = -cyp(i,j)*uvel(i-1,j  ) + dyT(i,j)*uvel(i  ,j  ) &
-                +  cxm(i,j)*vvel(i-1,j  ) + dxT(i,j)*vvel(i-1,j-1)
-      tensionsw = -cyp(i,j)*uvel(i-1,j-1) + dyT(i,j)*uvel(i  ,j-1) &
-                +  cxp(i,j)*vvel(i-1,j-1) - dxT(i,j)*vvel(i-1,j  )
-      tensionse = -cym(i,j)*uvel(i  ,j-1) - dyT(i,j)*uvel(i-1,j-1) &
-                +  cxp(i,j)*vvel(i  ,j-1) - dxT(i,j)*vvel(i  ,j  )
-
-      ! shearing strain rate  =  2*e_12
-      shearne = -cym(i,j)*vvel(i  ,j  ) - dyT(i,j)*vvel(i-1,j  ) &
-              -  cxm(i,j)*uvel(i  ,j  ) - dxT(i,j)*uvel(i  ,j-1)
-      shearnw = -cyp(i,j)*vvel(i-1,j  ) + dyT(i,j)*vvel(i  ,j  ) &
-              -  cxm(i,j)*uvel(i-1,j  ) - dxT(i,j)*uvel(i-1,j-1)
-      shearsw = -cyp(i,j)*vvel(i-1,j-1) + dyT(i,j)*vvel(i  ,j-1) &
-              -  cxp(i,j)*uvel(i-1,j-1) + dxT(i,j)*uvel(i-1,j  )
-      shearse = -cym(i,j)*vvel(i  ,j-1) - dyT(i,j)*vvel(i-1,j-1) &
-              -  cxp(i,j)*uvel(i  ,j-1) + dxT(i,j)*uvel(i  ,j  )
-
-      ! Deltapp
-      Deltappne = sqrt(divune**2 + epp2i*(tensionne**2 + shearne**2))
-      Deltappnw = sqrt(divunw**2 + epp2i*(tensionnw**2 + shearnw**2))
-      Deltappsw = sqrt(divusw**2 + epp2i*(tensionsw**2 + shearsw**2))
-      Deltappse = sqrt(divuse**2 + epp2i*(tensionse**2 + shearse**2))
-
-    end subroutine strain_rates_Deltapp
 
 !=======================================================================
 ! Compute dtsd (div, tension, shear, delta) strain rates at the T point
@@ -2552,6 +2517,33 @@
       enddo
 
       end subroutine strain_rates_U
+
+!=======================================================================
+! The four corners of a T cell at once.  Every caller that needs Delta
+! needs all four, so one call keeps the four roots together.
+
+      pure subroutine calc_delta(divne , divnw , divsw , divse , &
+                                 tenne , tennw , tensw , tense , &
+                                 shrne , shrnw , shrsw , shrse , &
+                                 efac  ,                         &
+                                 Dne   , Dnw   , Dsw   , Dse   )
+
+      real (kind=dbl_kind), intent(in) :: &
+         divne, divnw, divsw, divse, & ! divergence
+         tenne, tennw, tensw, tense, & ! tension
+         shrne, shrnw, shrsw, shrse, & ! shear
+         efac                          ! e_factor or epp2i
+
+      real (kind=dbl_kind), intent(out) :: &
+         Dne, Dnw, Dsw, Dse
+
+      Dne = sqrt(divne**2 + efac*(tenne**2 + shrne**2))
+      Dnw = sqrt(divnw**2 + efac*(tennw**2 + shrnw**2))
+      Dsw = sqrt(divsw**2 + efac*(tensw**2 + shrsw**2))
+      Dse = sqrt(divse**2 + efac*(tense**2 + shrse**2))
+
+      end subroutine calc_delta
+
 
 !=======================================================================
 ! Computes viscosities and replacement pressure for stress
