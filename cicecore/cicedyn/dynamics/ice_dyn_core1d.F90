@@ -58,7 +58,7 @@
 
 module ice_dyn_core1d
 
-  use ice_dyn_shared, only: e_factor, epp2i, capping, strain_rates_scalar
+  use ice_dyn_shared, only: e_factor, epp2i, capping, strain_rates_scalar, calc_delta
   use ice_constants, only: c1
 
   implicit none
@@ -216,10 +216,11 @@ module ice_dyn_core1d
                                 shearse,    shearsw       )
 
       ! Delta (in the denominator of zeta, eta)
-      Deltane = sqrt(divune**2 + e_factor*(tensionne**2 + shearne**2))
-      Deltanw = sqrt(divunw**2 + e_factor*(tensionnw**2 + shearnw**2))
-      Deltasw = sqrt(divusw**2 + e_factor*(tensionsw**2 + shearsw**2))
-      Deltase = sqrt(divuse**2 + e_factor*(tensionse**2 + shearse**2))
+      call calc_delta(divune    , divunw    , divusw    , divuse    , &
+                      tensionne , tensionnw , tensionsw , tensionse , &
+                      shearne   , shearnw   , shearsw   , shearse   , &
+                      e_factor  ,                                     &
+                      Deltane   , Deltanw   , Deltasw   , Deltase     )
 
       !--------------------------------------------------------------------------
       ! viscosities and replacement pressure

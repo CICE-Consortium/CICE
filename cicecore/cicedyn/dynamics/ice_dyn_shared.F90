@@ -29,7 +29,7 @@
                 dyn_finish, seabed_stress_factor_LKD,                    &
                 seabed_stress_factor_prob, deformations, deformationsC_T,&
                 deformationsCD_T, strain_rates, strain_rates_scalar,     &
-                strain_rates_T, strain_rates_U, visc_replpress,          &
+                strain_rates_T, strain_rates_U, visc_replpress, calc_delta,          &
                 dyn_haloUpdate, stack_fields, unstack_fields
 
       ! namelist parameters
@@ -1847,10 +1847,11 @@
          !-----------------------------------------------------------------
          divu(i,j) = p25*(divune + divunw + divuse + divusw) * tarear(i,j)
 
-         Deltappne = sqrt(divune**2 + epp2i*(tensionne**2 + shearne**2))
-         Deltappnw = sqrt(divunw**2 + epp2i*(tensionnw**2 + shearnw**2))
-         Deltappsw = sqrt(divusw**2 + epp2i*(tensionsw**2 + shearsw**2))
-         Deltappse = sqrt(divuse**2 + epp2i*(tensionse**2 + shearse**2))
+         call calc_delta(divune    , divunw    , divusw    , divuse    , &
+                         tensionne , tensionnw , tensionsw , tensionse , &
+                         shearne   , shearnw   , shearsw   , shearse   , &
+                         epp2i     ,                                     &
+                         Deltappne , Deltappnw , Deltappsw , Deltappse   )
 
          numetp=p25*(Deltappne + Deltappnw + Deltappse + Deltappsw)
          nume=numetp**2
@@ -2242,10 +2243,11 @@
                                 shearse      , shearsw          )
 
       ! Delta (in the denominator of zeta, eta)
-      Deltane = sqrt(divune**2 + e_factor*(tensionne**2 + shearne**2))
-      Deltanw = sqrt(divunw**2 + e_factor*(tensionnw**2 + shearnw**2))
-      Deltasw = sqrt(divusw**2 + e_factor*(tensionsw**2 + shearsw**2))
-      Deltase = sqrt(divuse**2 + e_factor*(tensionse**2 + shearse**2))
+      call calc_delta(divune    , divunw    , divusw    , divuse    , &
+                      tensionne , tensionnw , tensionsw , tensionse , &
+                      shearne   , shearnw   , shearsw   , shearse   , &
+                      e_factor  ,                                     &
+                      Deltane   , Deltanw   , Deltasw   , Deltase     )
 
       end subroutine strain_rates
 
@@ -2515,6 +2517,33 @@
       enddo
 
       end subroutine strain_rates_U
+
+!=======================================================================
+! The four corners of a T cell at once.  Every caller that needs Delta
+! needs all four, so one call keeps the four roots together.
+
+      pure subroutine calc_delta(divne , divnw , divsw , divse , &
+                                 tenne , tennw , tensw , tense , &
+                                 shrne , shrnw , shrsw , shrse , &
+                                 efac  ,                         &
+                                 Dne   , Dnw   , Dsw   , Dse   )
+
+      real (kind=dbl_kind), intent(in) :: &
+         divne, divnw, divsw, divse, & ! divergence
+         tenne, tennw, tensw, tense, & ! tension
+         shrne, shrnw, shrsw, shrse, & ! shear
+         efac                          ! e_factor or epp2i
+
+      real (kind=dbl_kind), intent(out) :: &
+         Dne, Dnw, Dsw, Dse
+
+      Dne = sqrt(divne**2 + efac*(tenne**2 + shrne**2))
+      Dnw = sqrt(divnw**2 + efac*(tennw**2 + shrnw**2))
+      Dsw = sqrt(divsw**2 + efac*(tensw**2 + shrsw**2))
+      Dse = sqrt(divse**2 + efac*(tense**2 + shrse**2))
+
+      end subroutine calc_delta
+
 
 !=======================================================================
 ! Computes viscosities and replacement pressure for stress
