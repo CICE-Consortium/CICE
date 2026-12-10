@@ -63,6 +63,7 @@
           diag_file, print_global, print_points, latpnt, lonpnt, &
           debug_model, debug_model_step, debug_model_task, &
           debug_model_i, debug_model_j, debug_model_iblk
+      use ice_diagnostics_netcdf, only: diagnc_avg
       use ice_domain, only: close_boundaries
       use ice_domain_size, only: &
           ncat, nilyr, nslyr, nblyr, nfsd, nfreq, &
@@ -72,7 +73,8 @@
       use ice_calendar, only: &
           year_init, month_init, day_init, sec_init, &
           istep0, histfreq_unit, histfreq_n, histfreq_base, &
-          dumpfreq_unit, dumpfreq_n, diagfreq_n, dumpfreq_base, &
+          dumpfreq_unit, dumpfreq_n, diagfreq_n, diagfreq_unit, dumpfreq_base, &
+          diagnc_unit, diagnc_n, &
           npt, dt, ndtd, days_per_year, use_leap_years, &
           write_ic, dump_last, runlen_unit, runlen_n, write_histrest, lower_case
       use ice_arrays_column, only: oceanmixed_ice
@@ -210,7 +212,8 @@
         restart_root,   restart_stride, restart_iotasks, restart_rearranger, &
         restart_deflate, restart_chunksize, restart_mod, write_histrest,&
         pointer_file,   dumpfreq_unit,  dumpfreq_n,      dump_last,     &
-        diagfreq_n,     diag_type,      diag_file,       history_format,&
+        diagfreq_n,     diagfreq_unit,  diagnc_unit,     diagnc_n,      &
+        diagnc_avg,     diag_type,      diag_file,       history_format,&
         history_root,   history_stride, history_iotasks, history_rearranger, &
         hist_time_axis,                                                 &
         print_global,   print_points,   latpnt,          lonpnt,        &
@@ -345,6 +348,10 @@
       npt_unit = ' '         ! deprecated, runlen_unit
       npt = -99              ! deprecated, runlen_n
       diagfreq = -99         ! deprecated, diagfreq_n
+      diagfreq_unit = '1'    ! units of diagfreq_n 'y', 'm', 'd', 'n', 'h', 's', '1'
+      diagnc_unit = 'x'      ! netcdf hemispheric diagnostics frequency unit, 'x' off
+      diagnc_n = 1           ! netcdf hemispheric diagnostics frequency count
+      diagnc_avg = .true.    ! if true, netcdf diagnostics are time averages
       debug_model  = .false. ! debug output
       debug_model_step = 0   ! debug model after this step number
       debug_model_i = -1     ! debug model local i index
@@ -709,6 +716,8 @@
 
          runlen_unit = lower_case(runlen_unit)
          npt_unit = lower_case(npt_unit)
+         diagfreq_unit = lower_case(diagfreq_unit)
+         diagnc_unit = lower_case(diagnc_unit)
          do n = 1, max_nstrm
             histfreq_unit(n) = lower_case(histfreq_unit(n))
             histfreq(n) = lower_case(histfreq(n))
@@ -996,6 +1005,10 @@
       call broadcast_scalar(runlen_n,             master_task)
       call broadcast_scalar(runlen_unit,          master_task)
       call broadcast_scalar(diagfreq_n,           master_task)
+      call broadcast_scalar(diagfreq_unit,        master_task)
+      call broadcast_scalar(diagnc_unit,          master_task)
+      call broadcast_scalar(diagnc_n,             master_task)
+      call broadcast_scalar(diagnc_avg,           master_task)
       call broadcast_scalar(debug_model,          master_task)
       call broadcast_scalar(debug_model_step,     master_task)
       call broadcast_scalar(debug_model_i,        master_task)
@@ -1944,6 +1957,40 @@
          abort_list = trim(abort_list)//":75"
       endif
 
+      if (len_trim(diagfreq_unit) /= 1 .or. scan(diagfreq_unit(1:1),'ymdhsn1') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagfreq_unit: '//trim(diagfreq_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1'
+         endif
+         abort_list = trim(abort_list)//":76"
+      endif
+
+      if (diagnc_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagnc_n must be 0 (off) or more: ',diagnc_n
+         endif
+         abort_list = trim(abort_list)//":79"
+      elseif (diagnc_n == 0) then
+         diagnc_unit = 'x'   ! off, like diagfreq_n = 0
+      endif
+
+      if (len_trim(diagnc_unit) /= 1 .or. scan(diagnc_unit(1:1),'ymdhsn1x') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagnc_unit: '//trim(diagnc_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1,x'
+         endif
+         abort_list = trim(abort_list)//":77"
+      endif
+
+#ifndef USE_NETCDF
+      if (diagnc_unit /= 'x') then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagnc_unit requires USE_NETCDF'
+         endif
+         abort_list = trim(abort_list)//":78"
+      endif
+#endif
+
       do n = 1,max_nstrm
          if (histfreq_base(n) /= 'init' .and. histfreq_base(n) /= 'zero') then
             write (nu_diag,*) subname//' ERROR: bad value for histfreq_base, allowed values: init, zero: '//trim(histfreq_base(n))
@@ -2826,6 +2873,10 @@
          write(nu_diag,1031) ' runlen_unit      = ', trim(runlen_unit)
          write(nu_diag,1021) ' runlen_n         = ', runlen_n
          write(nu_diag,1021) ' diagfreq_n       = ', diagfreq_n
+         write(nu_diag,1031) ' diagfreq_unit    = ', trim(diagfreq_unit)
+         write(nu_diag,1031) ' diagnc_unit      = ', trim(diagnc_unit)
+         write(nu_diag,1021) ' diagnc_n         = ', diagnc_n
+         write(nu_diag,1011) ' diagnc_avg       = ', diagnc_avg
          write(nu_diag,1011) ' print_global     = ', print_global
          write(nu_diag,1011) ' print_points     = ', print_points
          write(nu_diag,1011) ' debug_model      = ', debug_model

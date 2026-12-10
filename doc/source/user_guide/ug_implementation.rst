@@ -1512,12 +1512,39 @@ for a restart run.
 Diagnostic Files
 ****************
 
-Like ``histfreq_unit``, the parameter ``diagfreq_n`` can be used to regulate how often
-output is written to a log file. The log file unit to which diagnostic
+Unlike the history files, which contain gridded fields, the diagnostic output (as either a text log or netcdf) only
+contains global scalars (hemispheric totals, means and maxima). It is generally small in filesize
+and uses minimal compute resources to write.
+
+The hemispheric diagnostics can be written to the log file, to a netcdf file, or both.
+Both are computed by the same code, so the values are the same, but the two outputs
+are controlled separately:
+
+.. csv-table:: *Log and netcdf diagnostics*
+   :header: "", "log", "netcdf"
+   :widths: 15, 30, 30
+
+   "turn on", "on by default, off with ``diagfreq_n = 0``", "off by default, on with ``diagnc_unit`` not ``x``"
+   "frequency", "every ``diagfreq_n`` ``diagfreq_unit``", "every ``diagnc_n`` ``diagnc_unit``"
+   "values", "instantaneous", "time averages (``diagnc_avg = .true.``) or instantaneous"
+   "conservation diagnostics", "with ``print_global``", "always"
+   "point diagnostics", "with ``print_points``", "no"
+   "restarts", "NA - instantaneous only", "with ``write_histrest``"
+   "file", "standard out or ``diag_file``", "**<history_dir><history_file>_diag_<freq>.nc** or **_diag_<freq>_inst.nc**"
+
+The frequency units are ``1`` (timesteps), ``s``, ``h``, ``d``, ``n`` (day ``_n`` of each month), ``m`` or ``y``, as for the history.  Calendar units
+are aligned with the calendar, so for example ``diagfreq_n = 1`` and ``diagfreq_unit = 'd'``
+writes diagnostics at the end of every day, and ``diagfreq_unit = 'm'`` at the end of
+every calendar month.
+
+Log diagnostics
+---------------
+
+The log file unit to which diagnostic
 output is written is set in **ice_fileunits.F90**. If ``diag_type`` =
 ‘stdout’, then it is written to standard out (or to **ice.log.[ID]** if
 you redirect standard out as in **cice.run**); otherwise it is written
-to the file given by ``diag_file``. 
+to the file given by ``diag_file``.
 
 In addition to the standard diagnostic
 output (maximum area-averaged thickness, velocity, average albedo, total
@@ -1528,7 +1555,54 @@ useful for checking global conservation of mass and energy.
 ``print_points`` writes data for two specific grid points defined by the
 input namelist ``lonpnt`` and ``latpnt``. By default, one
 point is near the North Pole and the other is in the Weddell Sea; these
-may be changed in **ice_in**.  
+may be changed in **ice_in**.
+
+Netcdf diagnostics
+------------------
+
+The netcdf file contains, for each hemisphere:
+
+- the sea-ice area, extent, volume and snow mass (``siarean``, ``siareas``,
+  ``siextentn``, ``siextents``, ``sivoln``, ``sivols``, ``sisnmassn``, ``sisnmasss``),
+- the kinetic energy, rms ice speed, albedo, and maximum ice volume, speed and
+  strength (suffixes ``_nh`` and ``_sh``),
+- the conservation diagnostics: ice, pond and total mass, energy, salt mass and
+  brine volume, the water, salt, heat and shortwave fluxes as rates (kg s-1 or W),
+  and isotope and aerosol fluxes and totals.
+
+The sea-ice area is the sum of ice concentration times cell area over all cells,
+and the extent is the area of cells with concentration greater than 15%.
+When comparing with sea-ice area from passive microwave observations, an area
+calculated only from cells with concentration greater than 15% is more accurate 
+(:cite:`Meier26`, section 3.4.1.3).
+
+If ``diagnc_avg`` is true (the default), values are averaged over each
+interval, and the maxima are the maximum over the interval. The time coordinate
+follows ``hist_time_axis``, as for the history files.
+If ``diagnc_avg`` is false, values are instantaneous. The changes and
+conservation errors are over a single timestep, so they are only written for
+instantaneous values.
+
+The file is written to ``history_dir`` and its name is ``history_file``
+followed by the frequency (``diagnc_n`` and ``diagnc_unit``, with ``ts`` for
+timesteps and ``dom`` for day of month), for example **iceh_diag_1d.nc** for
+daily averages or **iceh_diag_6h_inst.nc** for 6-hourly instantaneous values.
+The format, compression and precision follow ``history_format``,
+``history_deflate`` and ``history_precision``.
+
+If the file already exists at the start of a run, records are appended to it,
+and records from a rerun overwrite the earlier ones. If a rerun stops before the
+end of the original run, the later records from the original run remain in the file.
+
+If ``write_histrest`` is true, the partial averages are written to a restart file
+in ``restart_dir`` with the history restarts, for example
+**iceh_diag_1d_r.2005-01-06-00000.nc**, and read at the start of the next run so
+averaging continues across restarts.
+The **diagncr** settings option tests this: the restart test compares the netcdf
+diagnostics file and its restart file with those from the continuous run.
+
+Other diagnostics
+-----------------
 
 The namelist ``debug_model`` prints detailed
 debug diagnostics for a single point as the model advances.  The point is defined

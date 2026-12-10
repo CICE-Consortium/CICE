@@ -108,10 +108,11 @@
       subroutine ice_step
 
       use ice_boundary, only: ice_HaloUpdate
-      use ice_calendar, only: dt, dt_dyn, ndtd, diagfreq_n, write_restart, istep
+      use ice_calendar, only: dt, dt_dyn, ndtd, write_diag, write_restart
       use ice_calendar, only: idate, msec
       use ice_diagnostics, only: init_mass_diags, runtime_diags, debug_model, debug_ice
       use ice_diagnostics_bgc, only: hbrine_diags, bgc_diags
+      use ice_diagnostics_netcdf, only: diag_netcdf_step
       use ice_domain, only: halo_info, nblocks
       use ice_dyn_eap, only: write_restart_eap
       use ice_dyn_shared, only: kdyn, kridge
@@ -319,11 +320,12 @@
       !-----------------------------------------------------------------
 
          call ice_timer_start(timer_diags)  ! diagnostics
-         if (diagfreq_n > 0 .and. mod(istep,max(diagfreq_n,1)) == 0) then
+         if (write_diag) then
             call runtime_diags(dt)          ! log file
             if (skl_bgc .or. z_tracers)  call bgc_diags
             if (tr_brine) call hbrine_diags
          endif
+         call diag_netcdf_step              ! hemispheric netcdf diagnostics
          call ice_timer_stop(timer_diags)   ! diagnostics
 
          call ice_timer_start(timer_hist)   ! history
@@ -1026,7 +1028,7 @@
       subroutine ice_fast_physics
 
       use ice_boundary, only: ice_HaloUpdate
-      use ice_calendar, only: dt, dt_dyn, ndtd, diagfreq_n, write_restart, istep
+      use ice_calendar, only: dt, dt_dyn, ndtd, write_diag, write_restart
       use ice_calendar, only: istep1, calendar, advance_timestep
       use ice_calendar, only: idate, msec
       use ice_diagnostics, only: init_mass_diags, runtime_diags, debug_model, debug_ice
@@ -1114,7 +1116,8 @@
       !-----------------------------------------------------------------
 
          call ice_timer_start(timer_diags)  ! diagnostics/history
-         call init_mass_diags   ! diagnostics per timestep
+         ! every_step: write_diag is not set until advance_timestep in CICE_Run
+         call init_mass_diags(every_step=.true.)   ! diagnostics per timestep
          call init_history_therm
          call init_history_bgc
          call ice_timer_stop(timer_diags)   ! diagnostics/history
