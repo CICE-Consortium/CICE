@@ -469,7 +469,7 @@ feature MUST BE extended grid files on the model grid.  No spatial interpolation
 at this time.  Several different fields can be specified on the boundary including aice, vice, and
 vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
 the ``setboundary_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
-specifying more than one of aice, aicen, or hice.  The
+specifying more than one of vice, vicen, or hice.  The
 input data should contain variables with these names except for the tracers which are more compilicated.
 See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.  In practice,
 the setboundary feature shares infrastructure with the interior restoring feature, ref:`restoring`
@@ -525,7 +525,7 @@ No spatial interpolation is supported
 at this time.  Several different fields can be restored in the interior including aice, vice, and
 vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
 the ``restore_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
-specifying more than one of aice, aicen, or hice.  The
+specifying more than one of vice, vicen, or hice.  The
 input data should contain variables with these names except for the tracers which are more compilicated.
 See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.
 The interior restoring strength is specified by the ``restore_mask``, ``restore_width``, and
