@@ -1,5 +1,5 @@
 restore_ice = .true.
-restore_flds    = 'aicen','vicen'
+restore_flds    = 'aicen','vicen','vsnon'
 restore_data    = 'initial'
 restore_mask    = 'linear'
 restore_width   = 5

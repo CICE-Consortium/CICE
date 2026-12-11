@@ -28,6 +28,7 @@
    use ice_exit, only: abort_ice
    use ice_fileunits, only: nu_nml, nml_filename, nu_diag, &
        get_fileunit, release_fileunit, flush_fileunit
+   use ice_restart_shared, only: restart_ext
    use icepack_intfc, only: icepack_warnings_flush, icepack_warnings_aborted
    use icepack_intfc, only: icepack_query_parameters
 
@@ -58,21 +59,35 @@
    type (ice_halo), public :: &
       halo_info          ! ghost cell update info
 
-   integer (kind=int_kind), parameter, public :: &
-      max_set_boundary_flds = 10
-
-   integer (kind=int_kind), public :: &
-      num_set_boundary_flds
-
-   character (char_len), dimension(max_set_boundary_flds), public :: &
-      set_boundary_flds   ! set outer halo for these fields
-
    logical (kind=log_kind), public :: &
       maskhalo_dyn   , & ! if true, use masked halo updates for dynamics
       maskhalo_remap , & ! if true, use masked halo updates for transport
       maskhalo_bound , & ! if true, use masked halo updates for bound_state
       halo_dynbundle , & ! if true, bundle halo update in dynamics
       landblockelim      ! if true, land block elimination is on
+
+   ! specify boundary conditions
+
+   logical (kind=log_kind), public :: &
+      setboundary_ice               ! flag to turn on setboundary feature
+
+   integer (kind=int_kind), parameter, public :: &
+      max_setboundary_flds = 10, &  ! max boundary fields
+      max_setboundary_files = 100   ! max input boundary files
+
+   integer (kind=int_kind), public :: &
+      num_setboundary_flds, &       ! num boundary fields
+      num_setboundary_files         ! num input boundary files
+
+   character (char_len_long), public :: &
+      setboundary_cycling, &        ! setboundary data cycling option
+      setboundary_data              ! setboundary data option
+
+   character (char_len_long), dimension(max_setboundary_files), public :: &
+      setboundary_files             ! setboundary data files
+
+   character (char_len), dimension(max_setboundary_flds), public :: &
+      setboundary_flds              ! setboundary fields
 
 !-----------------------------------------------------------------------
 !
@@ -148,7 +163,11 @@
                          distribution_wght_file, &
                          ew_boundary_type,  &
                          ns_boundary_type,  &
-                         set_boundary_flds, &
+                         setboundary_ice,   &
+                         setboundary_data,  &
+                         setboundary_flds,  &
+                         setboundary_files, &
+                         setboundary_cycling, &
                          maskhalo_dyn,      &
                          maskhalo_remap,    &
                          maskhalo_bound,    &
@@ -167,8 +186,12 @@
    distribution_wght = 'latitude'
    distribution_wght_file = 'unknown'
    ew_boundary_type  = 'cyclic'
-   ns_boundary_type  = 'open'
-   set_boundary_flds = ''
+   ns_boundary_type  = 'none'
+   setboundary_ice   = .false.     ! set boundary flag
+   setboundary_data  = 'unknown'   ! restoring dataset
+   setboundary_flds  = ''          ! boundary fields
+   setboundary_files(:) = 'unknown'  ! boundary files
+   setboundary_cycling = 'none'    ! boundary files cycling option
    maskhalo_dyn      = .false.     ! if true, use masked halos for dynamics
    maskhalo_remap    = .false.     ! if true, use masked halos for transport
    maskhalo_bound    = .false.     ! if true, use masked halos for bound_state
@@ -225,9 +248,15 @@
    call broadcast_scalar(distribution_wght_file, master_task)
    call broadcast_scalar(ew_boundary_type,  master_task)
    call broadcast_scalar(ns_boundary_type,  master_task)
-   do n = 1,max_set_boundary_flds
-      call broadcast_scalar(set_boundary_flds(n), master_task)
+   call broadcast_scalar(setboundary_ice,   master_task)
+   call broadcast_scalar(setboundary_data,  master_task)
+   do n = 1,max_setboundary_flds
+      call broadcast_scalar(setboundary_flds(n), master_task)
    enddo
+   do n = 1,max_setboundary_files
+      call broadcast_scalar(setboundary_files(n),master_task)
+   enddo
+   call broadcast_scalar(setboundary_cycling, master_task)
    call broadcast_scalar(maskhalo_dyn,      master_task)
    call broadcast_scalar(maskhalo_remap,    master_task)
    call broadcast_scalar(maskhalo_bound,    master_task)
@@ -240,15 +269,24 @@
    call broadcast_scalar(nx_global,         master_task)
    call broadcast_scalar(ny_global,         master_task)
 
-   ! "compress" set_boundary_flds data
-   num_set_boundary_flds = 0
-   do n = 1,max_set_boundary_flds
-      if (set_boundary_flds(n) /= '' .and. set_boundary_flds(n) /= 'none') then
-         num_set_boundary_flds = num_set_boundary_flds + 1
-         set_boundary_flds(num_set_boundary_flds) = set_boundary_flds(n)
+   ! "compress" setboundary_flds data
+   num_setboundary_flds = 0
+   do n = 1,max_setboundary_flds
+      if (setboundary_flds(n) /= '' .and. setboundary_flds(n) /= 'none') then
+         num_setboundary_flds = num_setboundary_flds + 1
+         setboundary_flds(num_setboundary_flds) = setboundary_flds(n)
       endif
    enddo
-   set_boundary_flds(num_set_boundary_flds+1:max_set_boundary_flds) = ''
+   setboundary_flds(num_setboundary_flds+1:max_setboundary_flds) = ''
+
+   num_setboundary_files = 0
+   do n = 1,max_setboundary_files
+      if (setboundary_files(n) /= '' .and. setboundary_files(n) /= 'unknown') then
+         num_setboundary_files = num_setboundary_files + 1
+         setboundary_files(num_setboundary_files) = setboundary_files(n)
+      endif
+   enddo
+   setboundary_files(num_setboundary_files+1:max_setboundary_files) = ''
 
 !----------------------------------------------------------------------
 !
@@ -287,9 +325,15 @@
      write(nu_diag,'(a,a)')   '  Distribution wght file= ', trim(distribution_wght_file)
      write(nu_diag,'(a,a)')   '  ew_boundary_type      = ', trim(ew_boundary_type)
      write(nu_diag,'(a,a)')   '  ns_boundary_type      = ', trim(ns_boundary_type)
-     do n = 1,num_set_boundary_flds
-        write(nu_diag,'(a,a)')   '  set_boundary_flds     = ', trim(set_boundary_flds(n))
+     write(nu_diag,'(a,l6)')  '  setboundary_ice       = ', setboundary_ice
+     write(nu_diag,'(a,a)')   '  setboundary_data      = ', trim(setboundary_data)
+     do n = 1,num_setboundary_flds
+        write(nu_diag,'(a,a)')'  setboundary_flds      = ', trim(setboundary_flds(n))
      enddo
+     do n = 1,num_setboundary_files
+        write(nu_diag,'(a,a)')'  setboundary_files     = ', trim(setboundary_files(n))
+     enddo
+     write(nu_diag,'(a,a)')   '  setboundary_cycling   = ', trim(setboundary_cycling)
      write(nu_diag,'(a,l6)')  '  maskhalo_dyn          = ', maskhalo_dyn
      write(nu_diag,'(a,l6)')  '  maskhalo_remap        = ', maskhalo_remap
      write(nu_diag,'(a,l6)')  '  maskhalo_bound        = ', maskhalo_bound
@@ -307,6 +351,7 @@
 !----------------------------------------------------------------------
 
    if (ew_boundary_type /= 'open'      .and. &
+       ew_boundary_type /= 'none'      .and. &
        ew_boundary_type /= 'closed'    .and. &
        ew_boundary_type /= 'cyclic'    .and. &
        ew_boundary_type /= 'zero_gradient' .and. &
@@ -315,6 +360,7 @@
    endif
 
    if (ns_boundary_type /= 'open'      .and. &
+       ns_boundary_type /= 'none'      .and. &
        ns_boundary_type /= 'closed'    .and. &
        ns_boundary_type /= 'cyclic'    .and. &
        ns_boundary_type /= 'tripole'   .and. &
@@ -323,19 +369,6 @@
        ns_boundary_type /= 'linear_extrap')  then
       call abort_ice(subname//' ERROR: ns_boundary_type unsupported = '//trim(ns_boundary_type), file=__FILE__, line=__LINE__)
    endif
-
-   do n = 1,max_set_boundary_flds
-      if (set_boundary_flds(n) /= ''      .and. &
-          set_boundary_flds(n) /= 'none'  .and. &
-          set_boundary_flds(n) /= 'state' .and. &
-          set_boundary_flds(n) /= 'aicen' .and. &
-          set_boundary_flds(n) /= 'vicen' .and. &
-          set_boundary_flds(n) /= 'vsnon' .and. &
-          set_boundary_flds(n) /= 'trcrn' .and. &
-          set_boundary_flds(n) /= 'velocity') then
-         call abort_ice(subname//' ERROR: set_boundary_flds unsupported = '//trim(set_boundary_flds(n)), file=__FILE__, line=__LINE__)
-      endif
-   enddo
 
 !----------------------------------------------------------------------
 !

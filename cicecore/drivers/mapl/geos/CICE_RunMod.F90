@@ -19,7 +19,8 @@
       use ice_arrays_column, only: oceanmixed_ice
       use ice_domain_size, only: max_blocks, ncat, max_nstrm, nilyr
       use ice_constants, only: c0, c1, c5, c10, c20, c180
-      use ice_constants, only: field_loc_center, field_type_scalar
+      use ice_constants, only: field_loc_center, field_loc_necorner
+      use ice_constants, only: field_type_scalar, field_type_vector
       use ice_exit, only: abort_ice
       use icepack_intfc, only: icepack_warnings_flush, icepack_warnings_aborted
       use icepack_intfc, only: icepack_max_iso, icepack_max_aero
@@ -114,7 +115,7 @@
       use ice_diagnostics_bgc, only: hbrine_diags, bgc_diags
       use ice_domain, only: halo_info, nblocks
       use ice_dyn_eap, only: write_restart_eap
-      use ice_dyn_shared, only: kdyn, kridge
+      use ice_dyn_shared, only: kdyn, kridge, fld2, stack_fields, unstack_fields
       use ice_flux, only: scale_factor, init_history_therm, &
           daidtt, daidtd, dvidtt, dvidtd, dvsdtt, dvsdtd, dagedtt, dagedtd
       use ice_history, only: accum_hist
@@ -203,7 +204,9 @@
          !$OMP END PARALLEL DO
 
          ! interior restoring
-         call ice_restoring_interior('state')
+         ! want to make sure the halo is updated too
+         ! update_state calls bound_state and icepack_aggregate
+         call ice_restoring_interior('staten')
 
          ! clean up, update tendency diagnostics
          offset = dt
@@ -236,7 +239,14 @@
 
             ! restoring, need to watch ndtd loop, multiple restoring calls 
             ! of the same fields per timestep are incorrect
-            if (k == ndtd) call ice_restoring_interior('velocity')
+            ! make sure the halo is updated too, only if dynamics are on
+            if (kdyn > 0 .and. k == ndtd) then
+               call ice_restoring_interior('velocity')
+               call stack_fields(uvel, vvel, fld2)
+               call ice_haloUpdate (fld2, halo_info, &
+                                    field_loc_NEcorner, field_type_vector)
+               call unstack_fields(fld2, uvel, vvel)
+            endif
 
             ! ridging
             !$OMP PARALLEL DO PRIVATE(iblk)
@@ -1031,7 +1041,7 @@
       use ice_calendar, only: idate, msec
       use ice_diagnostics, only: init_mass_diags, runtime_diags, debug_model, debug_ice
       use ice_diagnostics_bgc, only: hbrine_diags, bgc_diags
-      use ice_domain, only: halo_info, nblocks, num_set_boundary_flds
+      use ice_domain, only: halo_info, nblocks, setboundary_ice
       use ice_dyn_eap, only: write_restart_eap
       use ice_dyn_shared, only: kdyn, kridge
       use ice_flux, only: scale_factor, init_history_therm, &
@@ -1048,6 +1058,7 @@
       use ice_restart_driver, only: dumpfile
       use ice_restoring, only: restore_ice, ice_restoring_getdata, &
           ice_restoring_interior
+      use ice_state, only: uvel,vvel
       use ice_step_mod, only: prep_radiation, step_therm1, step_therm2, &
           update_state, step_dyn_horiz, step_dyn_ridge, step_radiation, &
           biogeochemistry, step_prep, step_dyn_wave, step_snow
@@ -1106,7 +1117,7 @@
       ! restoring on grid boundaries
       !-----------------------------------------------------------------
 
-      if (restore_ice .or. num_set_boundary_flds > 0) call ice_restoring_getdata()
+      if (restore_ice .or. setboundary_ice) call ice_restoring_getdata()
 
 
       !-----------------------------------------------------------------
