@@ -400,10 +400,12 @@
    integer (int_kind), parameter :: &
       max_work_unit=10    ! quantize the work into values from 1,max
 
+   logical (log_kind), dimension (:,:), allocatable :: &
+      tunemaskG            ! global T cells where any T, U, N or E point can be active
+
    integer (int_kind) :: &
       i,j,n              ,&! dummy loop indices
       ig,jg              ,&! global indices
-      igm1,igp1,jgm1,jgp1,&! global indices
       ninfo              ,&! ice_distributionGet check
       np, nlb, m         ,&! debug blocks temporaries
 #ifdef USE_NETCDF
@@ -451,6 +453,35 @@
    if (distribution_wght == 'blockall' ) landblockelim = .false.
    if (distribution_wght == 'blockfull') landblockelim = .false.
 
+   allocate(tunemaskG(nx_global,ny_global))
+
+   ! on the B grid, computation is only done on ocean T cells
+   tunemaskG = KMTG > puny
+
+   ! on the C/CD grid, there is a computation when the cell is or, ocean
+   ! when its east or north neighbour is ocean
+   if (grid_ice == 'C' .or. grid_ice == 'CD') then
+      ! east and north neighbours inside the global domain
+      tunemaskG(1:nx_global-1,:) = tunemaskG(1:nx_global-1,:) .or. KMTG(2:nx_global  ,:) > puny  ! east
+      tunemaskG(:,1:ny_global-1) = tunemaskG(:,1:ny_global-1) .or. KMTG(:,2:ny_global  ) > puny  ! north
+
+      ! east neighbour across a cyclic east-west boundary
+      if (trim(ew_boundary_type) == 'cyclic') then
+         tunemaskG(nx_global,:) = tunemaskG(nx_global,:) .or. KMTG(1        ,:) > puny
+      endif
+
+      ! north neighbour of the top row, the mirrored point across a tripole fold
+      if (trim(ns_boundary_type) == 'tripole') then
+         tunemaskG(:,ny_global) = tunemaskG(:,ny_global) &
+                             .or. KMTG(nx_global:1:-1,ny_global) > puny
+      elseif (trim(ns_boundary_type) == 'tripoleT') then
+         tunemaskG(1,ny_global) = tunemaskG(1,ny_global) &
+                             .or. KMTG(1,ny_global-1) > puny
+         tunemaskG(2:nx_global,ny_global) = tunemaskG(2:nx_global,ny_global) &
+                                       .or. KMTG(nx_global:2:-1,ny_global-1) > puny
+      endif
+   endif
+
    allocate(nocn(nblocks_tot))
 
    if (distribution_wght == 'file') then
@@ -496,12 +527,10 @@
                   if (ig > 0) then
 !                     if (KMTG(ig,jg) > puny) &
 !                        nocn(n) = max(nocn(n),nint(wght(ig,jg)+1.0_dbl_kind))
-                     if (KMTG(ig,jg) > puny) then
-                        if (wght(ig,jg) > 0.00001_dbl_kind) then
-                           nocn(n) = nocn(n)+nint(wght(ig,jg))
-                        else
-                           nocn(n) = max(nocn(n),1)
-                        endif
+                     if (KMTG(ig,jg) > puny .and. wght(ig,jg) > 0.00001_dbl_kind) then
+                        nocn(n) = nocn(n)+nint(wght(ig,jg))
+                     elseif (tunemaskG(ig,jg)) then
+                        nocn(n) = max(nocn(n),1)
                      endif
                   endif
                end do
@@ -519,25 +548,10 @@
                do i=this_block%ilo,this_block%ihi
                   ig = this_block%i_glob(i)
                   if (ig > 0) then
-                     if (grid_ice == 'C' .or. grid_ice == 'CD') then
-                        ! Have to be careful about block elimination with C/CD
-                        ! Use a bigger stencil
-                        igm1 = mod(ig-2+nx_global,nx_global)+1
-                        igp1 = mod(ig,nx_global)+1
-                        jgm1 = max(jg-1,1)
-                        jgp1 = min(jg+1,ny_global)
-                        if ((KMTG(ig  ,jg  ) > puny .or.                             &
-                             KMTG(igm1,jg  ) > puny .or. KMTG(igp1,jg  ) > puny .or. &
-                             KMTG(ig  ,jgp1) > puny .or. KMTG(ig  ,jgm1) > puny) .and. &
-                            (ULATG(ig,jg) < shlat/rad_to_deg .or.          &
-                             ULATG(ig,jg) > nhlat/rad_to_deg) )            &
-                             nocn(n) = nocn(n) + flat(ig,jg)
-                     else
-                        if (KMTG(ig,jg) > puny .and.                      &
-                           (ULATG(ig,jg) < shlat/rad_to_deg .or.          &
-                            ULATG(ig,jg) > nhlat/rad_to_deg) )            &
-                             nocn(n) = nocn(n) + flat(ig,jg)
-                     endif
+                     if (tunemaskG(ig,jg) .and.                        &
+                        (ULATG(ig,jg) < shlat/rad_to_deg .or.          &
+                         ULATG(ig,jg) > nhlat/rad_to_deg) )            &
+                          nocn(n) = nocn(n) + flat(ig,jg)
                   endif
                end do
             endif
@@ -581,6 +595,7 @@
       write(nu_diag,'(2a,4i9)') subname,' work_per_block = ',minval(work_per_block),maxval(work_per_block),sum(work_per_block)
    endif
    deallocate(nocn)
+   deallocate(tunemaskG)
 
 
 !----------------------------------------------------------------------
