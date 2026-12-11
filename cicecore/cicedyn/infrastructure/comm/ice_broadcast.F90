@@ -444,7 +444,7 @@ subroutine broadcast_array_char_1d(array, root_pe)
 !-----------------------------------------------------------------------
 
 #ifndef NO_MPI
-   clength = len(array)*size(array)
+   clength = len(array(1))*size(array)
 
    call MPI_BCAST(array, clength, MPI_CHARACTER, root_pe, MPI_COMM_ICE, ierr)
    call MPI_BARRIER(MPI_COMM_ICE, ierr)

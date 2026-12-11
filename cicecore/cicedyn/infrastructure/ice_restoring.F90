@@ -534,7 +534,8 @@
    subroutine ice_restoring_getdata
 
       logical (log_kind), save :: &
-         first_call = .true.                ! first call flag
+         first_callr = .true., &  ! restore first call flag
+         first_callb = .true.     ! setboundary first call flag
 
       character(len=*), parameter :: subname = '(ice_restoring_getdata)'
 
@@ -545,7 +546,7 @@
       if (restore_ice) then
 
          if (restore_data == 'initial') then
-            if (first_call) then
+            if (first_callr) then
                ! set restore fields to initial ice state
                if (do_aice_restore) aice_restore(:,:,:) = aice(:,:,:)
                if (do_vice_restore) vice_restore(:,:,:) = vice(:,:,:)
@@ -566,7 +567,7 @@
             endif
 
          elseif (restore_data == 'defined') then
-            if (first_call) then
+            if (first_callr) then
                if (.not.do_aicen_restore .and. .not.do_vicen_restore .and. &
                    .not.do_vsnon_restore .and. .not.do_trcrn_restore) then
                   call abort_ice(error_message=subname//' ERROR: Using restore_data = defined '// &
@@ -592,7 +593,7 @@
                  restore_files(1), restore_cycling)
 
          elseif (restore_data == 'files') then
-            if (first_call) then
+            if (first_callr) then
                tindex_restore = 0
                call ice_restoring_data_timeaxis('restore', &
                  num_restore_files, restore_files, &
@@ -615,6 +616,8 @@
                file=__FILE__, line=__LINE__)
          endif
 
+         first_callr = .false.
+
       endif  ! restore_ice
 
       ! setboundary setup
@@ -622,7 +625,7 @@
       if (setboundary_ice) then
 
          if (setboundary_data == 'initial') then
-            if (first_call) then
+            if (first_callb) then
                ! set setboundary fields to initial ice state
                if (do_aice_setboundary) aice_setboundary(:,:,:) = aice(:,:,:)
                if (do_vice_setboundary) vice_setboundary(:,:,:) = vice(:,:,:)
@@ -643,7 +646,7 @@
             endif
 
          elseif (setboundary_data == 'defined') then
-            if (first_call) then
+            if (first_callb) then
                if (.not.do_aicen_setboundary .and. .not.do_vicen_setboundary .and. &
                    .not.do_vsnon_setboundary .and. .not.do_trcrn_setboundary) then
                   call abort_ice(error_message=subname//' ERROR: Using setboundary_data = defined '// &
@@ -669,7 +672,7 @@
                  setboundary_files(1), setboundary_cycling)
 
          elseif (setboundary_data == 'files') then
-            if (first_call) then
+            if (first_callb) then
                tindex_setboundary = 0
                call ice_restoring_data_timeaxis('setboundary', &
                  num_setboundary_files, setboundary_files, &
@@ -692,9 +695,9 @@
                file=__FILE__, line=__LINE__)
          endif
 
-      endif  ! setboundary_ice
+         first_callb = .false.
 
-      first_call = .false.
+      endif  ! setboundary_ice
 
       call ice_timer_stop(timer_restore)
 
@@ -2056,7 +2059,12 @@
          read(x_files_timedate(m)(9:13),*) ss1
          call calendar_date2time(yy1,mm1,dd1,ss1,atime,myear,mmonth,mday,msec)
          if (atime >= c0) then
-            foundtime = .true.
+            if (m > 1) then
+               foundtime = .true.
+            elseif (m == 1 .and. atime == c0) then
+               ! want to set foundtime only if time is within the time axis
+               foundtime = .true.
+            endif
             ntime = m
             ntimem1 = ntime - 1
          endif
@@ -2092,13 +2100,13 @@
 !            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
             x_on = .false.
             return
-         elseif (ntime == 1) then      ! extend data start of cycle
+         elseif (ntime == 1) then      ! turn off restoring outside time axis
 !            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
             x_on = .false.
             return
          endif
       elseif (x_cycling == 'none') then  ! did not find valid data
-         if (ntime == 1 .or. .not.foundtime) then
+         if (.not.foundtime) then
             call abort_ice(subname//' ERROR: failed to find valid times in time axis ', &
                            file=__FILE__, line=__LINE__)
          endif
@@ -2725,17 +2733,17 @@
       if (do_trcr .and. present(trcr)) then
          call ice_read_nc(ncid, fileindx, 'Tsfc', trcr(:,:,nt_Tsfc,:), &
                              diag, grid_ext=file_ext)
-         do k=1,nilyr
+         do k = 1, nilyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'sice'//trim(nchar), trcr(:,:,nt_sice+k-1,:), &
                              diag, grid_ext=file_ext)
          enddo
-         do k=1,nilyr
+         do k = 1, nilyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'qice'//trim(nchar), trcr(:,:,nt_qice+k-1,:), &
                              diag, grid_ext=file_ext)
          enddo
-         do k=1,nslyr
+         do k = 1, nslyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'qsno'//trim(nchar), trcr(:,:,nt_qsno+k-1,:), &
                              diag, grid_ext=file_ext)
@@ -2763,7 +2771,7 @@
                              diag, grid_ext=file_ext)
          endif
          if (tr_snow) then
-            do k=1,nslyr
+            do k = 1, nslyr
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'smice'//trim(nchar), trcr(:,:,nt_smice+k-1,:), &
                              diag, grid_ext=file_ext)
@@ -2776,14 +2784,14 @@
             enddo
          endif
          if (tr_fsd) then
-            do k=1,nfsd
+            do k = 1, nfsd
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'fsd'//trim(nchar), trcr(:,:,nt_fsd+k-1,:), &
                              diag, grid_ext=file_ext)
             enddo
          endif
          if (tr_iso) then
-             do k = fileindx, n_iso
+             do k = 1, n_iso
                 write(nchar,'(i3.3)') k
                 call ice_read_nc(ncid, fileindx, 'isosno'//trim(nchar), trcr(:,:,nt_isosno+k-1,:), &
                              diag, grid_ext=file_ext)
@@ -2792,7 +2800,7 @@
              enddo
          endif
          if (tr_aero) then
-            do k = fileindx, n_aero
+            do k = 1, n_aero
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'aerosnossl'//trim(nchar), trcr(:,:,nt_aero  +(k-1)*4,:), &
                              diag, grid_ext=file_ext)
@@ -2844,17 +2852,17 @@
       if (do_trcrn .and. present(trcrn)) then
          call ice_read_nc(ncid, fileindx, 'Tsfcn', trcrn(:,:,nt_Tsfc,:,:), &
                              diag, grid_ext=file_ext)
-         do k=1,nilyr
+         do k = 1, nilyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'sice'//trim(nchar), trcrn(:,:,nt_sice+k-1,:,:), &
                              diag, grid_ext=file_ext)
          enddo
-         do k=1,nilyr
+         do k = 1, nilyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'qice'//trim(nchar), trcrn(:,:,nt_qice+k-1,:,:), &
                              diag, grid_ext=file_ext)
          enddo
-         do k=1,nslyr
+         do k = 1, nslyr
             write(nchar,'(i3.3)') k
             call ice_read_nc(ncid, fileindx, 'qsno'//trim(nchar), trcrn(:,:,nt_qsno+k-1,:,:), &
                              diag, grid_ext=file_ext)
@@ -2882,7 +2890,7 @@
                              diag, grid_ext=file_ext)
          endif
          if (tr_snow) then
-            do k=1,nslyr
+            do k = 1, nslyr
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'smice'//trim(nchar), trcrn(:,:,nt_smice+k-1,:,:), &
                              diag, grid_ext=file_ext)
@@ -2895,14 +2903,14 @@
             enddo
          endif
          if (tr_fsd) then
-            do k=1,nfsd
+            do k = 1, nfsd
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'fsd'//trim(nchar), trcrn(:,:,nt_fsd+k-1,:,:), &
                              diag, grid_ext=file_ext)
             enddo
          endif
          if (tr_iso) then
-             do k = fileindx, n_iso
+             do k = 1, n_iso
                 write(nchar,'(i3.3)') k
                 call ice_read_nc(ncid, fileindx, 'isosno'//trim(nchar), trcrn(:,:,nt_isosno+k-1,:,:), &
                              diag, grid_ext=file_ext)
@@ -2911,7 +2919,7 @@
              enddo
          endif
          if (tr_aero) then
-            do k = fileindx, n_aero
+            do k = 1, n_aero
                write(nchar,'(i3.3)') k
                call ice_read_nc(ncid, fileindx, 'aerosnossl'//trim(nchar), trcrn(:,:,nt_aero  +(k-1)*4,:,:), &
                              diag, grid_ext=file_ext)

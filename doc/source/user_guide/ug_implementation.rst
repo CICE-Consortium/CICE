@@ -463,16 +463,16 @@ to be used on the exterior halo.  Options include ``initial`` which uses the ini
 which read a data file at each model timestep, and ``files`` which reads one or more files
 containing a CF compliant time axis that is then interpolated to the model timestep.  ``setboundary_files``
 specifies a list of files for use with ``setboundary_data`` = ``files`` or a single file prefix
-with ``setboundary_data`` = ``snapshots``.  The model will generate instantaneous filesnames
+with ``setboundary_data`` = ``snapshots``.  The model will generate instantaneous filenames
 of the form {setboundary_files}yyyymmddsssss.nc for snapshots.  The files read by the setboundary 
 feature MUST BE extended grid files on the model grid.  No spatial interpolation is supported
 at this time.  Several different fields can be specified on the boundary including aice, vice, and
 vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
 the ``setboundary_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
 specifying more than one of vice, vicen, or hice.  The
-input data should contain variables with these names except for the tracers which are more compilicated.
+input data should contain variables with these names except for the tracers which are more complicated.
 See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.  In practice,
-the setboundary feature shares infrastructure with the interior restoring feature, ref:`restoring`
+the setboundary feature shares infrastructure with the interior restoring feature, :ref:`restoring`
 and calls the *ice_restoring_setboundary* subroutine in **ice_restoring.F90** to implement the
 feature even though the setboundary feature is only restoring data in the sense that the restoring
 timescale is instantaneous.  The *ice_restoring_setboundary* subroutine can be called as often
@@ -518,7 +518,7 @@ model initial conditions,
 which read a data file at each model timestep, and ``files`` which reads one or more files
 containing a CF compliant time axis that is then interpolated to the model timestep.  ``restore_files``
 specifies a list of files for use with ``restore_data`` = ``files`` or a single file prefix
-with ``restore_data`` = ``snapshots``.  The model will generate instantaneous filesnames
+with ``restore_data`` = ``snapshots``.  The model will generate instantaneous filenames
 of the form {restore_files}yyyymmddsssss.nc for snapshots.  The files read do not have to be
 extended grid files, but if they are, ``restore_ext`` should be set to true.
 No spatial interpolation is supported
@@ -526,7 +526,7 @@ at this time.  Several different fields can be restored in the interior includin
 vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
 the ``restore_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
 specifying more than one of vice, vicen, or hice.  The
-input data should contain variables with these names except for the tracers which are more compilicated.
+input data should contain variables with these names except for the tracers which are more complicated.
 See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.
 The interior restoring strength is specified by the ``restore_mask``, ``restore_width``, and
 ``restore_timescale`` namelist.  These specify where and how strong to restore the interior
