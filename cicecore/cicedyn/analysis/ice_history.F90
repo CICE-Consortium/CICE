@@ -2633,15 +2633,16 @@
             call accum_hist_field_2D_speed(n_icespd, iblk, uvel(:,:,iblk), vvel(:,:,iblk), a2D)
 
          if (f_icedir(1:1) /= 'x') then
-            worka(:,:) = c0
-            do j = jlo, jhi
-            do i = ilo, ihi
-               if (abs(uvel(i,j,iblk)) > puny .or. abs(vvel(i,j,iblk)) > puny) &
-                  worka(i,j) = atan2(uvel(i,j,iblk),vvel(i,j,iblk))*rad_to_deg
-                  worka(i,j) = worka(i,j) + c180
-            enddo
-            enddo
-            call accum_hist_field(n_icedir, iblk, worka(:,:)     , a2D)
+           worka(:,:) = c0
+           do j = jlo, jhi
+           do i = ilo, ihi
+              if (abs(uvel(i,j,iblk)) > puny .or. abs(vvel(i,j,iblk)) > puny) then
+                 worka(i,j) = atan2(uvel(i,j,iblk),vvel(i,j,iblk))*rad_to_deg
+                 worka(i,j) = worka(i,j) + c180
+              endif
+           enddo
+           enddo
+           call accum_hist_field(n_icedir, iblk, worka(:,:), a2D)
          endif
          if (f_uvelN   (1:1) /= 'x') &
             call accum_hist_field(n_uvelN , iblk, uvelN(:,:,iblk), a2D)
@@ -3256,6 +3257,7 @@
            do i = ilo, ihi
               if (aice(i,j,iblk) > puny) then
 !                Add in frazil flux
+                 dfresh = c0
                  if (.not. update_ocn_f) then
                     if ( ktherm == 2 .and. cpl_frazil == 'fresh_ice_correction') then
                        dfresh = -rhoi*(frazil(i,j,iblk)-frazil_diag(i,j,iblk))/dt
@@ -3286,6 +3288,7 @@
            do i = ilo, ihi
               if (aice(i,j,iblk) > puny) then
 !                Add in frazil flux
+                 dfresh = c0
                  if (.not. update_ocn_f) then
                     if ( ktherm == 2 .and. cpl_frazil == 'fresh_ice_correction') then
                        dfresh = -rhoi*(frazil(i,j,iblk)-frazil_diag(i,j,iblk))/dt
