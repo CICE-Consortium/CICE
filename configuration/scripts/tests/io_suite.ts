@@ -14,6 +14,7 @@ restart        gx3    20x2        debug,fsd12,isotope,bgczm,histall10d,iopio1,io
 restart        gx3    18x2        debug,fsd12,isotope,bgczm,histall10d,iopio2,iocdf2
 restart        gx3    10x2        fsd12,isotope,bgczm,histall10d,ionetcdf,iocdf2
 restart        gx3    40x1        fsd12,isotope,bgczm,histall10d,iopio1,iocdf1
+restart        gx3    40x1        fsd12,isotope,bgczm,histall10d,ionetcdf,iocdf1
 restart        gx3    17x2        fsd12,isotope,bgczm,histall10d,iopio2,iocdf5
 
 # some iobinary configurations fail due to bathymetry netcdf file requirement, remove them
