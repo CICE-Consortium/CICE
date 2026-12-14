@@ -1778,37 +1778,37 @@
              c1, c0,                                                             &
              ns1, f_siflswutop, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcecoriolx,"siforcecoriolx","N m-2",tstr2D, tcstr, &
+         call define_hist_field(n_siforcecoriolx,"siforcecoriolx","N m-2",ustr2D, ucstr, &
              "coriolis force term in force balance (x-component)",                       &
              "x-component of the force on sea ice caused by the Coriolis force",         &
              c1, c0,                                                                     &
              ns1, f_siforcecoriolx, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcecorioly,"siforcecorioly","N m-2",tstr2D, tcstr, &
+         call define_hist_field(n_siforcecorioly,"siforcecorioly","N m-2",ustr2D, ucstr, &
              "coriolis force term in force balance (y-component)",                       &
              "y-component of the force on sea ice caused by the Coriolis force",         &
              c1, c0,                                                                     &
              ns1, f_siforcecorioly, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforceintstrx,"siforceintstrx","N m-2",tstr2D, tcstr,            &
+         call define_hist_field(n_siforceintstrx,"siforceintstrx","N m-2",ustr2D, ucstr,            &
              "internal stress force term in force balance (x-component)",                           &
              "x-component of the force on sea ice caused by internal stress (divergence of sigma)", &
              c1, c0,                                                             &
              ns1, f_siforceintstrx, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforceintstry,"siforceintstry","N m-2",tstr2D, tcstr,            &
+         call define_hist_field(n_siforceintstry,"siforceintstry","N m-2",ustr2D, ucstr,            &
              "internal stress force term in force balance (y-component)",                           &
              "y-component of the force on sea ice caused by internal stress (divergence of sigma)", &
              c1, c0,                                                             &
              ns1, f_siforceintstry, avg_ice_present='final', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcetiltx,"siforcetiltx","N m-2",tstr2D, tcstr, &
+         call define_hist_field(n_siforcetiltx,"siforcetiltx","N m-2",ustr2D, ucstr, &
              "sea-surface tilt term in force balance (x-component)",                 &
              "x-component of the force on sea ice caused by sea-surface tilt",       &
              c1, c0,                                                                 &
              ns1, f_siforcetiltx, avg_ice_present='init', mask_ice_free_points=.true.)
 
-         call define_hist_field(n_siforcetilty,"siforcetilty","N m-2",tstr2D, tcstr, &
+         call define_hist_field(n_siforcetilty,"siforcetilty","N m-2",ustr2D, ucstr, &
              "sea surface tilt term in force balance (y-component)",                 &
              "y-component of the force on sea ice caused by sea-surface tilt",       &
              c1, c0,                                                                 &
@@ -1965,13 +1965,13 @@
              c1, c0,                                                                &
              ns1, f_sidmassth, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmasstranx,"sidmasstranx","kg/s",ustr2D, ucstr,         &
+         call define_hist_field(n_sidmasstranx,"sidmasstranx","kg/s",estr2D, ecstr,         &
              "x-component of sea-ice mass transport",                                       &
              "x-component of the sea-ice drift-induced transport of snow and sea ice mass", &
              c1, c0,                                                                        &
              ns1, f_sidmasstranx, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sidmasstrany,"sidmasstrany","kg/s",ustr2D, ucstr,         &
+         call define_hist_field(n_sidmasstrany,"sidmasstrany","kg/s",nstr2D, ncstr,         &
              "y-component of sea-ice mass transport",                                       &
              "y-component of the sea-ice drift-induced transport of snow and sea ice mass", &
              c1, c0,                                                                        &
@@ -2048,12 +2048,12 @@
 
          ! CMIP 2D instantaneous fields
 
-         call define_hist_field(n_sidivvel,"sidivvel","s-1",ustr2D, ucstr, &
+         call define_hist_field(n_sidivvel,"sidivvel","s-1",tstr2D, tcstr, &
              "divergence of the sea-ice velocity field",                   &
              "sidivvel is instantaneous", c1, c0,                          &
              ns1, f_sidivvel, avg_ice_present='none', mask_ice_free_points=.false.)
 
-         call define_hist_field(n_sishearvel,"sishearvel","s-1",ustr2D, ucstr, &
+         call define_hist_field(n_sishearvel,"sishearvel","s-1",tstr2D, tcstr, &
              "maximum shear of the sea-ice velocity field",                    &
              "sishearvel is instantaneous", c1, c0,                            &
              ns1, f_sishearvel, avg_ice_present='none', mask_ice_free_points=.false.)
