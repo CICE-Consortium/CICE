@@ -3020,7 +3020,11 @@
          endif
 
          if (f_sisaltmass(1:1) /= 'x') then
-           call accum_hist_field(n_sisaltmass, iblk, rhoi*sal_ice(:,:)*vice(:,:,iblk), a2D)
+           if (ktherm == 2 .and. trim(saltflux_option) == 'prognostic') then
+              call accum_hist_field(n_sisaltmass, iblk, rhoi*sal_ice(:,:)*vice(:,:,iblk), a2D)
+           else
+              call accum_hist_field(n_sisaltmass, iblk, rhoi*ice_ref_salinity*vice(:,:,iblk), a2D)
+           endif
          endif
 
          if (f_sisali(1:1) /= 'x') then
@@ -3306,13 +3310,8 @@
                        dfresh = -rhoi*frazil(i,j,iblk)/dt
                     endif
                  endif
-                 if (saltflux_option == 'prognostic') then
-                    sicen = c0
-                    do k = 1, nzilyr
-                       sicen = sicen + trcr(i,j,nt_sice+k-1,iblk)*vice(i,j,iblk) &
-                                     / real(nzilyr,kind=dbl_kind)
-                    enddo
-                    dfsalt = sicen*p001*dfresh
+                 if (ktherm == 2 .and. trim(saltflux_option) == 'prognostic') then
+                    dfsalt = sal_ice(i,j)*p001*dfresh
                  else
                     dfsalt = ice_ref_salinity*p001*dfresh
                  endif
