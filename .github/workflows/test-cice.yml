@@ -14,6 +14,9 @@ on:
     types:
       - created
 
+env:
+  UCX_TLS: tcp,self
+
 # Establish a secure, read-only baseline for the repository token
 permissions:
   contents: read
