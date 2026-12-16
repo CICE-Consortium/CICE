@@ -15,6 +15,7 @@ on:
       - created
 
 env:
+  OMPI_MCA_pml: ob1
   UCX_TLS: tcp,sm,self
 
 # Establish a secure, read-only baseline for the repository token
