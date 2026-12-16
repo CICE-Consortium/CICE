@@ -1,0 +1,5 @@
+ice_ic         = 'internal'
+atm_data_type  = 'uniform_northeast'
+calc_strair    = .false.
+rotate_wind    = .true.
+use_leap_years = .false.
