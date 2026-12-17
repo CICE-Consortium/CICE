@@ -46,7 +46,7 @@
       subroutine init_restart_read(ice_ic)
 
       use ice_calendar, only: istep0, istep1, myear, mmonth, &
-                              mday, msec, npt
+                              mday, msec
       use ice_domain_size, only: ncat, max_nstrm
       use ice_read_write, only: ice_open
       use ice_history_write, only: ice_hist_state_set
