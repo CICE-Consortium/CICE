@@ -93,7 +93,7 @@ contains
     character(*),parameter           :: subName = "('ice_prescribed_init')"
     character(*),parameter           :: F00 = "('(ice_prescribed_init) ',4a)"
     character(*),parameter           :: F01 = "('(ice_prescribed_init) ',a,i0)"
-    character(*),parameter           :: F02 = "('(ice_prescribed_init) ',a,d8.4)"
+    character(*),parameter           :: F02 = "('(ice_prescribed_init) ',a,d13.4)"
     !--------------------------------
 
     namelist /ice_prescribed_nml/ &
