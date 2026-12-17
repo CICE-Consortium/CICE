@@ -37,6 +37,7 @@
 
       private
       public :: define_hist_field, accum_hist_field, icefields_nml, construct_filename, ice_brine_density
+      public :: accum_hist_field_2D_speed
 
       integer (kind=int_kind), public :: history_precision
 
@@ -112,7 +113,7 @@
          num_avail_hist_fields_4Ds  = 0, & ! Number of 4D fields (categories,vertical), snow
          num_avail_hist_fields_4Df  = 0    ! Number of 4D fields (floe size, thickness categories)
 
-      integer (kind=int_kind), public :: &        ! cumulative counts
+      integer (kind=int_kind), public :: & ! cumulative counts
          n2D     , & ! num_avail_hist_fields_2D
          n3Dccum , & ! n2D     + num_avail_hist_fields_3Dc
          n3Dzcum , & ! n3Dccum + num_avail_hist_fields_3Dz
@@ -161,9 +162,9 @@
          a4Df(:,:,:,:,:,:)    ! field accumulations/averages, 4D floe size, thickness categories
 
       real (kind=dbl_kind), allocatable, public :: &
-         Tinz4d (:,:,:,:)    , & ! array for Tin
-         Tsnz4d (:,:,:,:)    , & ! array for Tsn
-         Sinz4d (:,:,:,:)        ! array for Sin
+         Tinz4d (:,:,:,:) , & ! array for Tin
+         Tsnz4d (:,:,:,:) , & ! array for Tsn
+         Sinz4d (:,:,:,:)     ! array for Sin
 
       real (kind=dbl_kind), public :: &
          avgct(max_nstrm)   ! average sample counter
@@ -195,7 +196,7 @@
          estr2D  = 'ELON ELAT time'          ! vcoord for E cell, 2D
 
       !---------------------------------------------------------------
-      ! flags: write to output file if true or histfreq_unit value
+      ! flags: write to output file if true or histfreq value
       !---------------------------------------------------------------
 
       logical (kind=log_kind), public :: &
@@ -205,7 +206,7 @@
            f_elon      = .true., f_elat       = .true., &
            f_tmask     = .true., f_umask      = .true., &
            f_nmask     = .true., f_emask      = .true., &
-           f_blkmask   = .true., &
+           f_blkmask   = .true.,                        &
            f_tarea     = .true., f_uarea      = .true., &
            f_narea     = .true., f_earea      = .true., &
            f_dxt       = .true., f_dyt        = .true., &
@@ -221,11 +222,11 @@
 
       character (len=max_nstrm), public :: &
 !          f_example   = 'md', &
-           f_CMIP      = 'x',  &
+           f_CMIP      = 'x',                     &
            f_hi        = 'm', f_hs         = 'm', &
            f_snowfrac  = 'x', f_snowfracn  = 'x', &
            f_Tsfc      = 'm', f_aice       = 'm', &
-           f_aice_init = 'x', &
+           f_aice_init = 'x',                     &
            f_uvel      = 'm', f_vvel       = 'm', &
            f_icespd    = 'm', f_icedir     = 'm', &
            f_uvelE     = 'x', f_vvelE      = 'x', &
@@ -234,7 +235,7 @@
            f_icespdN   = 'x', f_icedirN    = 'x', &
            f_uatm      = 'm', f_vatm       = 'm', &
            f_atmspd    = 'm', f_atmdir     = 'm', &
-           f_fswup     = 'm', &
+           f_fswup     = 'm',                     &
            f_fswdn     = 'm', f_flwdn      = 'm', &
            f_snow      = 'm', f_snow_ai    = 'm', &
            f_rain      = 'm', f_rain_ai    = 'm', &
@@ -244,7 +245,7 @@
            f_sice      = 'm', f_frzmlt     = 'm', &
            f_fswfac    = 'm', f_fswint_ai  = 'x', &
            f_fswabs    = 'm', f_fswabs_ai  = 'm', &
-           f_albsni    = 'm', &
+           f_albsni    = 'm',                     &
            f_alvdr     = 'x', f_alidr      = 'x', &
            f_alvdf     = 'x', f_alidf      = 'x', &
            f_alvdr_ai  = 'm', f_alidr_ai   = 'm', &
@@ -255,7 +256,7 @@
            f_fsens     = 'm', f_fsens_ai   = 'm', &
            f_flwup     = 'm', f_flwup_ai   = 'm', &
            f_evap      = 'm', f_evap_ai    = 'm', &
-           f_Tair      = 'm', &
+           f_Tair      = 'm',                     &
            f_Tref      = 'm', f_Qref       = 'm', &
            f_congel    = 'm', f_frazil     = 'm', &
            f_snoice    = 'm', f_dsnow      = 'm', &
@@ -263,7 +264,7 @@
            f_meltb     = 'm', f_meltl      = 'm', &
            f_fresh     = 'm', f_fresh_ai   = 'm', &
            f_fsalt     = 'm', f_fsalt_ai   = 'm', &
-           f_fbot      = 'm', &
+           f_fbot      = 'm',                     &
            f_fhocn     = 'm', f_fhocn_ai   = 'm', &
            f_fswthru   = 'm', f_fswthru_ai = 'm', &
            f_strairx   = 'm', f_strairy    = 'm', &
@@ -287,7 +288,7 @@
            f_strength  = 'm', f_vort       = 'm', &
            f_divu      = 'm', f_shear      = 'm', &
            f_sig1      = 'm', f_sig2       = 'm', &
-           f_sigP      = 'm', &
+           f_sigP      = 'm',                     &
            f_dvidtt    = 'm', f_dvidtd     = 'm', &
            f_daidtt    = 'm', f_daidtd     = 'm', &
            f_dagedtt   = 'm', f_dagedtd    = 'm', &
@@ -302,79 +303,78 @@
            f_sispeed   = 'x', f_sidir      = 'x', &
            f_siu       = 'x', f_siv        = 'x', &
            f_sidmasstranx = 'x', f_sidmasstrany = 'x', &
-           f_sistrxdtop = 'x', f_sistrydtop = 'x', &
-           f_sistrxubot = 'x', f_sistryubot = 'x', &
-           f_sicompstren = 'x', &
-           f_sisali     = 'x', &
+           f_sistrxdtop   = 'x', f_sistrydtop   = 'x', &
+           f_sistrxubot   = 'x', f_sistryubot   = 'x', &
+           f_sicompstren  = 'x',                  &
+           f_sisali    = 'x',                     &
            f_sihc      = 'x', f_sisnhc     = 'x', &
            f_sidconcth = 'x', f_sidconcdyn = 'x', &
            f_sidmassth = 'x', f_sidmassdyn = 'x', &
            f_sidmassgrowthwat = 'x', &
            f_sidmassgrowthbot = 'x', &
-           f_simass    = 'x', &
-           f_sisaltmass    = 'x', &
-           f_sidmassgrowthsi = 'x', &
-           f_sidmassevapsubl = 'x', &
-           f_sisndmasssubl = 'x', &
-           f_sidmassmelttop = 'x', &
-           f_sidmassmeltbot = 'x', &
-           f_sidmassmeltlat = 'x', &
-           f_sisndmasssnf = 'x', &
-           f_sisndmassmelt = 'x', &
-           f_sisndmassdyn = 'x', &
-           f_sisndmasssi = 'x', &
-           f_siflswdtop = 'x', &
-           f_siflswutop = 'x', &
-           f_siflswdbot = 'x', &
-           f_sifllwdtop = 'x', &
-           f_sifllwutop = 'x', &
-           f_siflsenstop = 'x', &
-           f_siflsensbot = 'x', &
-           f_sifllattop = 'x', &
-           f_siflcondtop = 'x', &
-           f_siflcondbot = 'x', &
-           f_sipr = 'x', &
-           f_sifb = 'x', &
-           f_siflsaltbot = 'x', &
-           f_siflfwbot = 'x', &
-           f_siflfwdrain = 'x', &
-           f_siforcetiltx = 'x', &
-           f_siforcetilty = 'x', &
-           f_siforcecoriolx = 'x', &
-           f_siforcecorioly = 'x', &
-           f_siforceintstrx = 'x', &
-           f_siforceintstry = 'x', &
-           f_siitdconc = 'x', &
-           f_siitdsnconc = 'x', &
-           f_siitdthick = 'x', &
-           f_siitdsnthick = 'x', &
-           f_sidragbot = 'x', &
-           f_sidragtop = 'x', &
-           f_sistressave = 'x', &
-           f_sistressmax = 'x', &
-           f_sidivvel    = 'x', &
-           f_sishearvel    = 'x', &
-           f_sitimefrac = 'x', &
-           f_aicen     = 'x', f_vicen      = 'x', &
-           f_vsnon     = 'x', &
-           f_trsig     = 'm', f_icepresent = 'm', &
-           f_fsurf_ai  = 'm', f_fcondtop_ai= 'm', &
-           f_fmeltt_ai = 'm',                     &
-           f_fsurfn_ai = 'x' ,f_fcondtopn_ai='x', &
-           f_fmelttn_ai= 'x', f_flatn_ai   = 'x', &
-           f_fsensn_ai = 'x', &
-!          f_field3dz  = 'x', &
-           f_keffn_top = 'x', &
-           f_Tinz      = 'x', f_Sinz       = 'x', &
-           f_Tsnz      = 'x', &
-           f_a11       = 'x', f_a12        = 'x', &
-           f_e11       = 'x', f_e12        = 'x', &
-           f_e22       = 'x', &
-           f_s11       = 'x', f_s12        = 'x', &
-           f_s22       = 'x', &
-           f_yieldstress11  = 'x', &
-           f_yieldstress12  = 'x', &
-           f_yieldstress22  = 'x'
+           f_simass           = 'x', &
+           f_sisaltmass       = 'x', &
+           f_sidmassgrowthsi  = 'x', &
+           f_sidmassevapsubl  = 'x', &
+           f_sisndmasssubl    = 'x', &
+           f_sidmassmelttop   = 'x', &
+           f_sidmassmeltbot   = 'x', &
+           f_sidmassmeltlat   = 'x', &
+           f_sisndmasssnf     = 'x', &
+           f_sisndmassmelt    = 'x', &
+           f_sisndmassdyn     = 'x', &
+           f_sisndmasssi      = 'x', &
+           f_siflswdtop       = 'x', &
+           f_siflswutop       = 'x', &
+           f_siflswdbot       = 'x', &
+           f_sifllwdtop       = 'x', &
+           f_sifllwutop       = 'x', &
+           f_siflsenstop      = 'x', &
+           f_siflsensbot      = 'x', &
+           f_sifllattop       = 'x', &
+           f_siflcondtop      = 'x', &
+           f_siflcondbot      = 'x', &
+           f_sipr             = 'x', &
+           f_sifb             = 'x', &
+           f_siflsaltbot      = 'x', &
+           f_siflfwbot        = 'x', &
+           f_siflfwdrain      = 'x', &
+           f_siforcetiltx     = 'x', &
+           f_siforcetilty     = 'x', &
+           f_siforcecoriolx   = 'x', &
+           f_siforcecorioly   = 'x', &
+           f_siforceintstrx   = 'x', &
+           f_siforceintstry   = 'x', &
+           f_siitdconc        = 'x', &
+           f_siitdsnconc      = 'x', &
+           f_siitdthick       = 'x', &
+           f_siitdsnthick     = 'x', &
+           f_sidragbot        = 'x', &
+           f_sidragtop        = 'x', &
+           f_sistressave      = 'x', &
+           f_sistressmax      = 'x', &
+           f_sidivvel         = 'x', &
+           f_sishearvel       = 'x', &
+           f_sitimefrac       = 'x', &
+           f_aicen     = 'x', f_vicen       = 'x', &
+           f_vsnon     = 'x',                      &
+           f_trsig     = 'm', f_icepresent  = 'm', &
+           f_fsurf_ai  = 'm', f_fcondtop_ai = 'm', &
+           f_fmeltt_ai = 'm',                      &
+           f_fsurfn_ai = 'x' ,f_fcondtopn_ai='x' , &
+           f_fmelttn_ai= 'x', f_flatn_ai    = 'x', &
+           f_fsensn_ai = 'x',                      &
+           f_keffn_top = 'x',                      &
+           f_Tinz      = 'x', f_Sinz        = 'x', &
+           f_Tsnz      = 'x',                      &
+           f_a11       = 'x', f_a12         = 'x', &
+           f_e11       = 'x', f_e12         = 'x', &
+           f_e22       = 'x',                      &
+           f_s11       = 'x', f_s12         = 'x', &
+           f_s22       = 'x',                      &
+           f_yieldstress11    = 'x',               &
+           f_yieldstress12    = 'x',               &
+           f_yieldstress22    = 'x'
 
       !---------------------------------------------------------------
       ! namelist variables
@@ -387,7 +387,7 @@
            f_elon     , f_elat     , &
            f_tmask    , f_umask    , &
            f_nmask    , f_emask    , &
-           f_blkmask  , &
+           f_blkmask  ,              &
            f_tarea    , f_uarea    , &
            f_narea    , f_earea    , &
            f_dxt      , f_dyt      , &
@@ -399,13 +399,12 @@
            f_bounds   , f_NCAT     , &
            f_VGRDi    , f_VGRDs    , &
            f_VGRDb    , f_VGRDa    , &
-           f_NFSD     , &
-!          f_example  , &
+           f_NFSD     ,              &
            f_CMIP     ,              &
            f_hi,        f_hs       , &
            f_snowfrac,  f_snowfracn, &
            f_Tsfc,      f_aice     , &
-           f_aice_init, &
+           f_aice_init,              &
            f_uvel,      f_vvel     , &
            f_icespd,    f_icedir   , &
 !          For now, C and CD grid quantities are controlled by the generic (originally B-grid) namelist flag
@@ -415,7 +414,7 @@
 !          f_icespdN,   f_icedirN  , &
            f_uatm,      f_vatm     , &
            f_atmspd,    f_atmdir   , &
-           f_fswup,     &
+           f_fswup,                  &
            f_fswdn,     f_flwdn    , &
            f_snow,      f_snow_ai  , &
            f_rain,      f_rain_ai  , &
@@ -425,7 +424,7 @@
            f_sice,      f_frzmlt   , &
            f_fswfac,    f_fswint_ai, &
            f_fswabs,    f_fswabs_ai, &
-           f_albsni,    &
+           f_albsni,                 &
            f_alvdr,     f_alidr    , &
            f_alvdf,     f_alidf    , &
            f_alvdr_ai,  f_alidr_ai , &
@@ -436,7 +435,7 @@
            f_fsens,     f_fsens_ai , &
            f_flwup,     f_flwup_ai , &
            f_evap,      f_evap_ai  , &
-           f_Tair,      &
+           f_Tair,                   &
            f_Tref,      f_Qref     , &
            f_congel,    f_frazil   , &
            f_snoice,    f_dsnow    , &
@@ -444,7 +443,7 @@
            f_meltb,     f_meltl    , &
            f_fresh,     f_fresh_ai , &
            f_fsalt,     f_fsalt_ai , &
-           f_fbot,      &
+           f_fbot,                   &
            f_fhocn,     f_fhocn_ai , &
            f_fswthru,   f_fswthru_ai,&
            f_strairx,   f_strairy  , &
@@ -468,7 +467,7 @@
            f_strength,  f_vort     , &
            f_divu,      f_shear    , &
            f_sig1,      f_sig2     , &
-           f_sigP,      &
+           f_sigP,                   &
            f_dvidtt,    f_dvidtd   , &
            f_daidtt,    f_daidtd   , &
            f_dagedtt,   f_dagedtd  , &
@@ -479,82 +478,81 @@
            f_siage,     f_siconc   , &
            f_sisnconc,  f_sisnmass , &
            f_sitemptop, f_sitempsnic,&
-           f_sitempbot, f_sivol,     &
-           f_sispeed,   f_sidir,     &
-           f_siu,       f_siv,       &
+           f_sitempbot, f_sivol    , &
+           f_sispeed,   f_sidir    , &
+           f_siu,       f_siv      , &
            f_sidmasstranx, f_sidmasstrany, &
-           f_sistrxdtop, f_sistrydtop, &
-           f_sistrxubot, f_sistryubot, &
-           f_sicompstren, &
-           f_sisali,    &
+           f_sistrxdtop, f_sistrydtop,     &
+           f_sistrxubot, f_sistryubot,     &
+           f_sicompstren,            &
+           f_sisali,                 &
            f_sihc,      f_sisnhc,    &
            f_sidconcth, f_sidconcdyn,&
            f_sidmassth, f_sidmassdyn,&
-           f_sidmassgrowthwat, &
-           f_sidmassgrowthbot, &
-           f_simass, &
-           f_sisaltmass, &
-           f_sidmassgrowthsi, &
-           f_sidmassevapsubl, &
-           f_sisndmasssubl, &
-           f_sidmassmelttop, &
-           f_sidmassmeltbot, &
-           f_sidmassmeltlat, &
-           f_sisndmasssnf, &
-           f_sisndmassmelt, &
-           f_sisndmassdyn, &
-           f_sisndmasssi, &
-           f_siflswdtop, &
-           f_siflswutop, &
-           f_siflswdbot, &
-           f_sifllwdtop, &
-           f_sifllwutop, &
-           f_siflsenstop, &
-           f_siflsensbot, &
-           f_sifllattop, &
-           f_siflcondtop, &
-           f_siflcondbot, &
-           f_sipr, &
-           f_sifb, &
-           f_siflsaltbot, &
-           f_siflfwbot, &
-           f_siflfwdrain, &
-           f_siforcetiltx, &
-           f_siforcetilty, &
-           f_siforcecoriolx, &
-           f_siforcecorioly, &
-           f_siforceintstrx, &
-           f_siforceintstry, &
-           f_siitdconc, &
-           f_siitdsnconc, &
-           f_siitdthick, &
-           f_siitdsnthick, &
-           f_sidragbot, &
-           f_sidragtop, &
-           f_sistressave, &
-           f_sistressmax, &
-           f_sidivvel, &
-           f_sishearvel, &
-           f_sitimefrac, &
+           f_sidmassgrowthwat,       &
+           f_sidmassgrowthbot,       &
+           f_simass,                 &
+           f_sisaltmass,             &
+           f_sidmassgrowthsi,        &
+           f_sidmassevapsubl,        &
+           f_sisndmasssubl,          &
+           f_sidmassmelttop,         &
+           f_sidmassmeltbot,         &
+           f_sidmassmeltlat,         &
+           f_sisndmasssnf,           &
+           f_sisndmassmelt,          &
+           f_sisndmassdyn,           &
+           f_sisndmasssi,            &
+           f_siflswdtop,             &
+           f_siflswutop,             &
+           f_siflswdbot,             &
+           f_sifllwdtop,             &
+           f_sifllwutop,             &
+           f_siflsenstop,            &
+           f_siflsensbot,            &
+           f_sifllattop,             &
+           f_siflcondtop,            &
+           f_siflcondbot,            &
+           f_sipr,                   &
+           f_sifb,                   &
+           f_siflsaltbot,            &
+           f_siflfwbot,              &
+           f_siflfwdrain,            &
+           f_siforcetiltx,           &
+           f_siforcetilty,           &
+           f_siforcecoriolx,         &
+           f_siforcecorioly,         &
+           f_siforceintstrx,         &
+           f_siforceintstry,         &
+           f_siitdconc,              &
+           f_siitdsnconc,            &
+           f_siitdthick,             &
+           f_siitdsnthick,           &
+           f_sidragbot,              &
+           f_sidragtop,              &
+           f_sistressave,            &
+           f_sistressmax,            &
+           f_sidivvel,               &
+           f_sishearvel,             &
+           f_sitimefrac,             &
            f_aicen,     f_vicen    , &
-           f_vsnon,     &
+           f_vsnon,                  &
            f_trsig,     f_icepresent,&
            f_fsurf_ai,  f_fcondtop_ai,&
-           f_fmeltt_ai, &
+           f_fmeltt_ai,              &
            f_fsurfn_ai,f_fcondtopn_ai,&
            f_fmelttn_ai,f_flatn_ai,  &
-           f_fsensn_ai, &
-!          f_field3dz,  &
-           f_keffn_top, &
+           f_fsensn_ai,              &
+           f_keffn_top,              &
            f_Tinz,      f_Sinz,      &
-           f_Tsnz,      &
+           f_Tsnz,                   &
            f_a11,       f_a12,       &
            f_e11,       f_e12,       &
-           f_e22,       &
+           f_e22,                    &
            f_s11,       f_s12,       &
-           f_s22,       &
-           f_yieldstress11, &
-           f_yieldstress12, &
+           f_s22,                    &
+           f_yieldstress11,          &
+           f_yieldstress12,          &
            f_yieldstress22
 
       !---------------------------------------------------------------
@@ -593,28 +591,27 @@
            n_ANGLE      = 20, &
            n_ANGLET     = 21, &
 
-           n_NCAT       = 1, &
-           n_VGRDi      = 2, &
-           n_VGRDs      = 3, &
-           n_VGRDb      = 4, &
-           n_VGRDa      = 5, &
-           n_NFSD       = 6, &
+           n_NCAT       = 1 , &
+           n_VGRDi      = 2 , &
+           n_VGRDs      = 3 , &
+           n_VGRDb      = 4 , &
+           n_VGRDa      = 5 , &
+           n_NFSD       = 6 , &
 
-           n_lont_bnds  = 1, &
-           n_latt_bnds  = 2, &
-           n_lonu_bnds  = 3, &
-           n_latu_bnds  = 4, &
-           n_lonn_bnds  = 5, &
-           n_latn_bnds  = 6, &
-           n_lone_bnds  = 7, &
+           n_lont_bnds  = 1 , &
+           n_latt_bnds  = 2 , &
+           n_lonu_bnds  = 3 , &
+           n_latu_bnds  = 4 , &
+           n_lonn_bnds  = 5 , &
+           n_latn_bnds  = 6 , &
+           n_lone_bnds  = 7 , &
            n_late_bnds  = 8
 
       integer (kind=int_kind), dimension(max_nstrm), public :: &
-!          n_example    , &
            n_hi         , n_hs         , &
            n_snowfrac   , n_snowfracn  , &
            n_Tsfc       , n_aice       , &
-           n_aice_init  , &
+           n_aice_init  ,                &
            n_uvel       , n_vvel       , &
            n_icespd     , n_icedir     , &
            n_uvelE      , n_vvelE      , &
@@ -623,8 +620,8 @@
            n_icespdN    , n_icedirN    , &
            n_uatm       , n_vatm       , &
            n_atmspd     , n_atmdir     , &
-           n_sice       , &
-           n_fswup      , &
+           n_sice       ,                &
+           n_fswup      ,                &
            n_fswdn      , n_flwdn      , &
            n_snow       , n_snow_ai    , &
            n_rain       , n_rain_ai    , &
@@ -632,9 +629,9 @@
            n_uocn       , n_vocn       , &
            n_ocnspd     , n_ocndir     , &
            n_frzmlt     , n_fswfac     , &
-           n_fswint_ai  , &
+           n_fswint_ai  ,                &
            n_fswabs     , n_fswabs_ai  , &
-           n_albsni     , &
+           n_albsni     ,                &
            n_alvdr      , n_alidr      , &
            n_alvdf      , n_alidf      , &
            n_alvdr_ai   , n_alidr_ai   , &
@@ -645,7 +642,7 @@
            n_fsens      , n_fsens_ai   , &
            n_flwup      , n_flwup_ai   , &
            n_evap       , n_evap_ai    , &
-           n_Tair       , &
+           n_Tair       ,                &
            n_Tref       , n_Qref       , &
            n_congel     , n_frazil     , &
            n_snoice     , n_dsnow      , &
@@ -653,8 +650,8 @@
            n_meltb      , n_meltl      , &
            n_fresh      , n_fresh_ai   , &
            n_fsalt      , n_fsalt_ai   , &
-           n_vsnon      , &
-           n_fbot       , &
+           n_vsnon      ,                &
+           n_fbot       ,                &
            n_fhocn      , n_fhocn_ai   , &
            n_fswthru    , n_fswthru_ai , &
            n_strairx    , n_strairy    , &
@@ -678,7 +675,7 @@
            n_strength   , n_vort       , &
            n_divu       , n_shear      , &
            n_sig1       , n_sig2       , &
-           n_sigP       , &
+           n_sigP       ,                &
            n_dvidtt     , n_dvidtd     , &
            n_daidtt     , n_daidtd     , &
            n_dagedtt    , n_dagedtd    , &
@@ -692,84 +689,85 @@
            n_sispeed    , n_sidir      , &
            n_siu        , n_siv        , &
            n_sidmasstranx, n_sidmasstrany, &
-           n_sistrxdtop,  n_sistrydtop,  &
-           n_sistrxubot,  n_sistryubot,  &
-           n_sicompstren, &
-           n_sisali,      &
+           n_sistrxdtop , n_sistrydtop,  &
+           n_sistrxubot , n_sistryubot,  &
+           n_sicompstren,                &
+           n_sisali     ,                &
            n_sihc       , n_sisnhc,      &
            n_sidconcth  , n_sidconcdyn,  &
            n_sidmassth  , n_sidmassdyn,  &
-           n_sidmassgrowthwat,  &
-           n_sidmassgrowthbot,  &
-           n_simass,  &
-           n_sisaltmass,  &
-           n_sidmassgrowthsi,  &
-           n_sidmassevapsubl,  &
-           n_sisndmasssubl,  &
-           n_sidmassmelttop,  &
-           n_sidmassmeltbot,  &
-           n_sidmassmeltlat,  &
-           n_sisndmasssnf,  &
-           n_sisndmassmelt,  &
-           n_sisndmassdyn,  &
-           n_sisndmasssi,  &
-           n_siflswdtop,  &
-           n_siflswutop,  &
-           n_siflswdbot,  &
-           n_sifllwdtop,  &
-           n_sifllwutop,  &
-           n_siflsenstop,  &
-           n_siflsensbot,  &
-           n_sifllattop,  &
-           n_siflcondtop,  &
-           n_siflcondbot,  &
-           n_sipr,  &
-           n_sifb,  &
-           n_siflsaltbot,  &
-           n_siflfwbot,  &
-           n_siflfwdrain,  &
-           n_siforcetiltx,  &
-           n_siforcetilty,  &
-           n_siforcecoriolx,  &
-           n_siforcecorioly,  &
-           n_siforceintstrx,  &
-           n_siforceintstry,  &
-           n_siitdconc, &
-           n_siitdsnconc, &
-           n_siitdthick, &
-           n_siitdsnthick, &
-           n_sidragbot, &
-           n_sidragtop, &
-           n_sistressave, &
-           n_sistressmax, &
-           n_sidivvel, &
-           n_sishearvel, &
-           n_sitimefrac, &
+           n_sidmassgrowthwat,           &
+           n_sidmassgrowthbot,           &
+           n_simass,                     &
+           n_sisaltmass,                 &
+           n_sidmassgrowthsi,            &
+           n_sidmassevapsubl,            &
+           n_sisndmasssubl,              &
+           n_sidmassmelttop,             &
+           n_sidmassmeltbot,             &
+           n_sidmassmeltlat,             &
+           n_sisndmasssnf,               &
+           n_sisndmassmelt,              &
+           n_sisndmassdyn,               &
+           n_sisndmasssi,                &
+           n_siflswdtop,                 &
+           n_siflswutop,                 &
+           n_siflswdbot,                 &
+           n_sifllwdtop,                 &
+           n_sifllwutop,                 &
+           n_siflsenstop,                &
+           n_siflsensbot,                &
+           n_sifllattop,                 &
+           n_siflcondtop,                &
+           n_siflcondbot,                &
+           n_sipr,                       &
+           n_sifb,                       &
+           n_siflsaltbot,                &
+           n_siflfwbot,                  &
+           n_siflfwdrain,                &
+           n_siforcetiltx,               &
+           n_siforcetilty,               &
+           n_siforcecoriolx,             &
+           n_siforcecorioly,             &
+           n_siforceintstrx,             &
+           n_siforceintstry,             &
+           n_siitdconc,                  &
+           n_siitdsnconc,                &
+           n_siitdthick,                 &
+           n_siitdsnthick,               &
+           n_sidragbot,                  &
+           n_sidragtop,                  &
+           n_sistressave,                &
+           n_sistressmax,                &
+           n_sidivvel,                   &
+           n_sishearvel,                 &
+           n_sitimefrac,                 &
            n_trsig      , n_icepresent , &
            n_iage       , n_FY         , &
-           n_fsurf_ai   , &
+           n_fsurf_ai   ,                &
            n_fcondtop_ai, n_fmeltt_ai  , &
            n_aicen      , n_vicen      , &
-           n_fsurfn_ai   , &
-           n_fcondtopn_ai, &
-           n_fmelttn_ai  , &
-           n_flatn_ai    , &
-           n_fsensn_ai   , &
-!          n_field3dz    , &
-           n_keffn_top   , &
+           n_fsurfn_ai   ,               &
+           n_fcondtopn_ai,               &
+           n_fmelttn_ai  ,               &
+           n_flatn_ai    ,               &
+           n_fsensn_ai   ,               &
+           n_keffn_top   ,               &
            n_Tinz        , n_Sinz      , &
-           n_Tsnz        , &
+           n_Tsnz        ,               &
            n_a11         , n_a12       , &
            n_e11         , n_e12       , &
-           n_e22         , &
+           n_e22         ,               &
            n_s11         , n_s12       , &
-           n_s22         , &
+           n_s22         ,               &
            n_yieldstress11, n_yieldstress12, &
            n_yieldstress22
 
       interface accum_hist_field ! generic interface
-           module procedure accum_hist_field_2D, &
-                            accum_hist_field_3D, &
+           module procedure accum_hist_field_2D,      &
+                            accum_hist_field_2D_prod, &
+                            accum_hist_field_2D_mul,  &
+                            accum_hist_field_3D,      &
                             accum_hist_field_4D
       end interface
 
@@ -781,9 +779,9 @@
 
       subroutine construct_filename(ncfile,suffix,ns,option)
 
-      use ice_calendar, only: msec, myear, mmonth, daymo,  &
+      use ice_calendar, only: msec, myear, mmonth, daymo,           &
                               mday, write_ic, histfreq_unit, histfreq_n, &
-                              new_year, new_month, new_day, &
+                              new_year, new_month, new_day,         &
                               dt
       use ice_restart_shared, only: lenstr
 
@@ -822,13 +820,13 @@
               imonth,'-',iday,'-',isec,'.',trim(suffix)
 
         elseif (loption == 'histrest') then
-           write(ncfile,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
+           write(ncfile,'(a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                                              &
                  history_file(1:lenstr(history_file))//trim(cstream)//'_r'//trim(histfreq_unit(ns))//'.', &
                  iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
         else
 
            if (hist_avg(ns)) then
-              if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h' .or. &
+              if (histfreq_unit(ns) == '1' .or. histfreq_unit(ns) == 'h' .or.  &
                   histfreq_unit(ns) == 's') then
                  ! do nothing
               elseif (new_year) then
@@ -845,46 +843,46 @@
 
            if (hist_avg(ns)) then    ! write averaged data
               if (histfreq_unit(ns) == '1' .and. histfreq_n(ns) == 1)  then ! timestep
-                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
+                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                 &
                        history_file(1:lenstr(history_file))//trim(cstream),'_inst.', &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               elseif (histfreq_unit(ns) == '1' .and. histfreq_n(ns) > 1)  then ! timestep
-                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
-                       history_file(1:lenstr(history_file))//trim(cstream),'.', &
+                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                 &
+                       history_file(1:lenstr(history_file))//trim(cstream),'.',      &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 's') then ! seconds
-                 write(ncfile,'(a,a,i0,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
-                       history_file(1:lenstr(history_file))//trim(cstream),'_', &
+                 write(ncfile,'(a,a,i0,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')            &
+                       history_file(1:lenstr(history_file))//trim(cstream),'_',      &
                        histfreq_n(ns),'s.',iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'h') then ! hourly
-                 write(ncfile,'(a,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
-                       history_file(1:lenstr(history_file))//trim(cstream),'_', &
+                 write(ncfile,'(a,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')          &
+                       history_file(1:lenstr(history_file))//trim(cstream),'_',      &
                        histfreq_n(ns),'h.',iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'd') then ! daily
-                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,a)')  &
-                       history_file(1:lenstr(history_file))//trim(cstream),'.', &
+                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,a)')                        &
+                       history_file(1:lenstr(history_file))//trim(cstream),'.',      &
                        iyear,'-',imonth,'-',iday,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'm') then ! monthly
-                 write(ncfile,'(a,a,i4.4,a,i2.2,a,a)')  &
-                       history_file(1:lenstr(history_file))//trim(cstream),'.', &
+                 write(ncfile,'(a,a,i4.4,a,i2.2,a,a)')                               &
+                       history_file(1:lenstr(history_file))//trim(cstream),'.',      &
                        iyear,'-',imonth,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'y') then ! yearly
-                 write(ncfile,'(a,a,i4.4,a,a)') &
-                       history_file(1:lenstr(history_file))//trim(cstream),'.', &
+                 write(ncfile,'(a,a,i4.4,a,a)')                                      &
+                       history_file(1:lenstr(history_file))//trim(cstream),'.',      &
                        iyear,'.',trim(suffix)
               elseif (histfreq_unit(ns) == 'g') then
-                 write(ncfile,'(a,a,a,a)')  &
-                       history_file(1:lenstr(history_file)),'_grid', &
+                 write(ncfile,'(a,a,a,a)')                                           &
+                       history_file(1:lenstr(history_file)),'_grid',                 &
                        '.',trim(suffix)
               endif
 
            else                     ! instantaneous
               if (histfreq_unit(ns) == 'g') then
-                 write(ncfile,'(a,a,a,a)')  &
-                       history_file(1:lenstr(history_file)),'_grid', &
+                 write(ncfile,'(a,a,a,a)')                                           &
+                       history_file(1:lenstr(history_file)),'_grid',                 &
                        '.',trim(suffix)
               else
-                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')  &
+                 write(ncfile,'(a,a,i4.4,a,i2.2,a,i2.2,a,i5.5,a,a)')                 &
                        history_file(1:lenstr(history_file))//trim(cstream),'_inst.', &
                        iyear,'-',imonth,'-',iday,'-',msec,'.',trim(suffix)
               endif
@@ -923,42 +921,42 @@
 !     2009 Created by D. Bailey following POP
 
       subroutine define_hist_field(id, vname, vunit, vcoord, vcellmeas, &
-                                   vdesc, vcomment, cona, conb, &
+                                   vdesc, vcomment, cona, conb,         &
                                    ns, vhistfreq, avg_ice_present, mask_ice_free_points)
 
       use ice_calendar, only: histfreq_unit, histfreq_n
 
       integer (int_kind), dimension(:), intent(out) :: &  ! max_nstrm
-         id                ! location in avail_fields array for use in
-                           ! later routines
+         id              ! location in avail_fields array for use in
+                         ! later routines
 
       character (len=*), intent(in) :: &
-         vname      , & ! variable names
-         vunit      , & ! variable units
-         vcoord     , & ! variable coordinates
-         vcellmeas  , & ! variables cell measures
-         vdesc      , & ! variable descriptions
-         vcomment       ! variable comments
+         vname      , &  ! variable names
+         vunit      , &  ! variable units
+         vcoord     , &  ! variable coordinates
+         vcellmeas  , &  ! variables cell measures
+         vdesc      , &  ! variable descriptions
+         vcomment        ! variable comments
 
       character (len=*), optional, intent(in) :: &
          avg_ice_present ! compute average only when ice is present
 
-      real (kind=dbl_kind), intent(in) :: &
-         cona       , & ! multiplicative conversion factor
-         conb           ! additive conversion factor
+      real (kind=dbl_kind), intent(in) ::        &
+         cona       , &  ! multiplicative conversion factor
+         conb            ! additive conversion factor
 
-      character (len=*), intent(in) :: &
-         vhistfreq      ! history frequency
+      character (len=*), intent(in) ::           &
+         vhistfreq       ! history frequency
 
-      integer (kind=int_kind), intent(in) :: &
-         ns             ! history file stream index
+      integer (kind=int_kind), intent(in) ::     &
+         ns              ! history file stream index
 
       logical (kind=log_kind), optional, intent(in) :: &
          mask_ice_free_points      ! mask ice-free points
 
-      integer (kind=int_kind) :: &
-         ns1        , & ! variable stream loop index
-         lenf           ! length of namelist string
+      integer (kind=int_kind) ::                 &
+         ns1        , &  ! variable stream loop index
+         lenf            ! length of namelist string
 
       character (len=40) :: stmp
 
@@ -976,22 +974,19 @@
       if(present(mask_ice_free_points)) l_mask_ice_free_points = mask_ice_free_points
 
       if (histfreq_unit(ns) == 'x') then
-         call abort_ice(subname//' ERROR: define_hist_fields has histfreq_unit x')
+         call abort_ice(subname//' ERROR: define_hist_fields has histfreq x')
       endif
 
       if (ns == 1) id(:) = 0
       lenf = len(trim(vhistfreq))
 
-      if (verify(vhistfreq(1:lenf), '1shdmynx') /= 0) then
-         call abort_ice(subname//' ERROR: f_' // trim(vname) // ' = ' // trim(vhistfreq) // &
-            ', allowed values: 1,s,h,d,m,y,n,x', file=__FILE__, line=__LINE__)
-      endif
-
       do ns1 = 1, lenf
          if (vhistfreq(ns1:ns1) == histfreq_unit(ns)) then
 
             if (ns1 > 1 .and. index(vhistfreq(1:ns1-1),'x') /= 0) then
-               call abort_ice(subname//' ERROR: history frequency variable f_' // vname // ' can''t contain ''x'' along with active frequencies')
+               call abort_ice(subname//' ERROR: history frequency variable f_' &
+                              // vname                                         &
+                              // ' can''t contain ''x'' along with active frequencies')
             endif
 
             num_avail_hist_fields_tot = num_avail_hist_fields_tot + 1
@@ -1025,14 +1020,14 @@
             endif
 
             if (num_avail_hist_fields_tot /= &
-                num_avail_hist_fields_2D  + &
-                num_avail_hist_fields_3Dc + &
-                num_avail_hist_fields_3Dz + &
-                num_avail_hist_fields_3Db + &
-                num_avail_hist_fields_3Da + &
-                num_avail_hist_fields_3Df + &
-                num_avail_hist_fields_4Di + &
-                num_avail_hist_fields_4Ds + &
+                num_avail_hist_fields_2D  +  &
+                num_avail_hist_fields_3Dc +  &
+                num_avail_hist_fields_3Dz +  &
+                num_avail_hist_fields_3Db +  &
+                num_avail_hist_fields_3Da +  &
+                num_avail_hist_fields_3Df +  &
+                num_avail_hist_fields_4Di +  &
+                num_avail_hist_fields_4Ds +  &
                 num_avail_hist_fields_4Df) then
                if (my_task == master_task) then
                   write(nu_diag,*) subname,' num_avail_hist_fields_tot = ',num_avail_hist_fields_tot
@@ -1130,6 +1125,171 @@
 !
 !     2009 Created by D. Bailey following POP
 !     2010 Generalized dimension of variables by N. Jeffery, E. Hunke
+
+      subroutine accum_hist_field_2D_prod(id, iblk, a, b, field)
+
+      use ice_blocks, only: block, get_block
+      use ice_calendar, only: nstreams
+      use ice_domain, only: blocks_ice
+      use ice_grid, only: tmask
+
+      integer (int_kind), dimension(:), intent(in) :: &  ! max_nstrm
+         id                ! location in avail_fields array
+
+      integer (kind=int_kind), intent(in) :: iblk
+
+      real (kind=dbl_kind), intent(in) :: &
+         a(:,:), b(:,:)    ! the two factors, block shaped
+
+      real (kind=dbl_kind), intent(inout) :: &
+         field(:,:,:,:)
+
+      type (block) :: &
+         this_block           ! block information for current block
+
+      integer (kind=int_kind) :: i,j, ilo, ihi, jlo, jhi, ns, idns
+
+
+      character(len=*), parameter :: subname = '(accum_hist_field_2D_prod)'
+
+       do ns = 1, nstreams
+       idns = id(ns)
+       if (idns > 0) then
+
+       this_block = get_block(blocks_ice(iblk),iblk)
+       ilo = this_block%ilo
+       ihi = this_block%ihi
+       jlo = this_block%jlo
+       jhi = this_block%jhi
+
+       do j = jlo, jhi
+       do i = ilo, ihi
+          if (tmask(i,j,iblk)) then
+             field(i,j,idns, iblk) = field(i,j,idns, iblk) + a(i,j)*b(i,j)
+          endif
+       enddo
+       enddo
+
+       endif
+       enddo
+
+      end subroutine accum_hist_field_2D_prod
+
+!=======================================================================
+!
+      subroutine accum_hist_field_2D_speed(id, iblk, a, b, field)
+
+      ! sqrt(a*a + b*b)
+      !
+      !  NOT in the generic interface: the argument list is the same shape as
+      ! accum_hist_field_2D_prod's
+
+      use ice_blocks, only: block, get_block
+      use ice_calendar, only: nstreams
+      use ice_domain, only: blocks_ice
+      use ice_grid, only: tmask
+
+      integer (int_kind), dimension(:), intent(in) :: &  ! max_nstrm
+         id                ! location in avail_fields array
+
+      integer (kind=int_kind), intent(in) :: iblk
+
+      real (kind=dbl_kind), intent(in) :: &
+         a(:,:), b(:,:)    ! the two components, block shaped
+
+      real (kind=dbl_kind), intent(inout) :: &
+         field(:,:,:,:)
+
+      ! Where to accumulate.  Absent means tmask, which is what every caller
+      ! wanted before this argument existed.
+
+      type (block) :: &
+         this_block           ! block information for current block
+
+      integer (kind=int_kind) :: i,j, ilo, ihi, jlo, jhi, ns, idns
+
+
+      character(len=*), parameter :: subname = '(accum_hist_field_2D_speed)'
+
+       do ns = 1, nstreams
+       idns = id(ns)
+       if (idns > 0) then
+
+       this_block = get_block(blocks_ice(iblk),iblk)
+       ilo = this_block%ilo
+       ihi = this_block%ihi
+       jlo = this_block%jlo
+       jhi = this_block%jhi
+
+       do j = jlo, jhi
+       do i = ilo, ihi
+          if (tmask(i,j,iblk)) then
+             field(i,j,idns, iblk) = field(i,j,idns, iblk) + &
+                sqrt((a(i,j)*a(i,j)) + (b(i,j)*b(i,j)))
+          endif
+       enddo
+       enddo
+
+       endif
+       enddo
+
+      end subroutine accum_hist_field_2D_speed
+
+!=======================================================================
+
+      subroutine accum_hist_field_2D_mul(id, iblk, a, s, field)
+
+      use ice_blocks, only: block, get_block
+      use ice_calendar, only: nstreams
+      use ice_domain, only: blocks_ice
+      use ice_grid, only: tmask
+
+      integer (int_kind), dimension(:), intent(in) :: &  ! max_nstrm
+         id                ! location in avail_fields array
+
+      integer (kind=int_kind), intent(in) :: iblk
+
+      real (kind=dbl_kind), intent(in) :: &
+         a(:,:)            ! the field, block shaped
+
+      real (kind=dbl_kind), intent(in) :: &
+         s                 ! the scale
+
+      real (kind=dbl_kind), intent(inout) :: &
+         field(:,:,:,:)
+
+      type (block) :: &
+         this_block           ! block information for current block
+
+      integer (kind=int_kind) :: i,j, ilo, ihi, jlo, jhi, ns, idns
+
+
+      character(len=*), parameter :: subname = '(accum_hist_field_2D_mul)'
+
+       do ns = 1, nstreams
+       idns = id(ns)
+       if (idns > 0) then
+
+       this_block = get_block(blocks_ice(iblk),iblk)
+       ilo = this_block%ilo
+       ihi = this_block%ihi
+       jlo = this_block%jlo
+       jhi = this_block%jhi
+
+       do j = jlo, jhi
+       do i = ilo, ihi
+          if (tmask(i,j,iblk)) then
+             field(i,j,idns, iblk) = field(i,j,idns, iblk) + a(i,j)*s
+          endif
+       enddo
+       enddo
+
+       endif
+       enddo
+
+      end subroutine accum_hist_field_2D_mul
+
+!=======================================================================
 
       subroutine accum_hist_field_3D(id, iblk, ndim, field_accum, field)
 
