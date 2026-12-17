@@ -163,11 +163,6 @@
 
       istep1 = istep0
 
-      ! if runid is bering then need to correct npt for istep0
-      if (trim(runid) == 'bering') then
-         npt = npt - istep0
-      endif
-
       first_call = .false.
 
       end subroutine init_restart_read

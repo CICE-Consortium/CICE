@@ -100,8 +100,9 @@
 
 #ifndef coupled
 #ifndef CESMCOUPLED
-! for now, wave_spectrum is constant in time
-!         if (tr_fsd .and. wave_spec) call get_wave_spec ! wave spectrum in ice
+! wave_spectrum read from wave_spec_file varies in time, so it is updated
+! every step; the file is only re-read when a new record is needed.
+         if (tr_fsd .and. wave_spec) call get_wave_spec ! wave spectrum in ice
          call get_forcing_atmo     ! atmospheric forcing from data
 #ifndef  CICE_DMI
          call get_forcing_ocn(dt)  ! ocean forcing from data
@@ -147,7 +148,7 @@
       subroutine ice_step
 
       use ice_boundary, only: ice_HaloUpdate
-      use ice_calendar, only: dt, dt_dyn, ndtd, diagfreq, write_restart, istep
+      use ice_calendar, only: dt, dt_dyn, ndtd, diagfreq_n, write_restart, istep
       use ice_diagnostics, only: init_mass_diags, runtime_diags, debug_model, debug_ice
       use ice_diagnostics_bgc, only: hbrine_diags, bgc_diags
       use ice_domain, only: halo_info, nblocks, num_set_boundary_flds
@@ -393,7 +394,7 @@
       !-----------------------------------------------------------------
 
          call ice_timer_start(timer_diags)  ! diagnostics
-         if (mod(istep,diagfreq) == 0) then
+         if (diagfreq_n > 0 .and. mod(istep,max(diagfreq_n,1)) == 0) then
             call runtime_diags(dt)          ! log file
             if (skl_bgc .or. z_tracers)  call bgc_diags
             if (tr_brine) call hbrine_diags

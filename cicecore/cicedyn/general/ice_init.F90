@@ -71,10 +71,11 @@
           max_nstrm
       use ice_calendar, only: &
           year_init, month_init, day_init, sec_init, &
-          istep0, histfreq, histfreq_n, histfreq_base, &
-          dumpfreq, dumpfreq_n, diagfreq, dumpfreq_base, &
+          istep0, histfreq_unit, histfreq_n, histfreq_base, &
+          dumpfreq_unit, dumpfreq_n, diagfreq_n, dumpfreq_base, &
           npt, dt, ndtd, days_per_year, use_leap_years, &
-          write_ic, dump_last, npt_unit, write_histrest
+          dt_wavefracture, &
+          write_ic, dump_last, runlen_unit, runlen_n, write_histrest, lower_case
       use ice_arrays_column, only: oceanmixed_ice
       use ice_restart_column, only: &
           restart_age, restart_FY, restart_lvl, &
@@ -99,6 +100,7 @@
           atm_data_format, ocn_data_format, atm_data_version, &
           bgc_data_type, &
           ocn_data_type, ocn_data_dir, wave_spec_file,  &
+          wave_spec_files, wave_spec_timefreq, &
           oceanmixed_file, restore_ocn, trestore, &
           ice_data_type, ice_data_conc, ice_data_dist, &
           snw_filename, &
@@ -184,6 +186,13 @@
       real (kind=dbl_kind)    :: Cf, ksno, puny, ice_ref_salinity, Tocnfrz
       real (kind=dbl_kind), parameter :: ice_init_spval = -999._dbl_kind
 
+      ! deprecated frequency and run length namelist names, the new names are
+      ! ice_calendar variables (npt is the ice_calendar run length in timesteps)
+      character (len=2) :: &
+         npt_unit, histfreq(max_nstrm), dumpfreq(max_nstrm)
+      integer (kind=int_kind) :: &
+         diagfreq
+
       character (len=char_len) :: abort_list
       character (len=char_len)      :: nml_name ! namelist name
       character (len=char_len_long) :: tmpstr2
@@ -195,26 +204,28 @@
       !-----------------------------------------------------------------
 
       namelist /setup_nml/ &
-        days_per_year,  use_leap_years, istep0,          npt_unit,      &
-        dt,             npt,            ndtd,            numin,         &
+        days_per_year,  use_leap_years, istep0,          runlen_unit,   &
+        dt,             runlen_n,       ndtd,            numin,         &
         runtype,        runid,          bfbflag,         numax,         &
         ice_ic,         restart,        restart_dir,     restart_file,  &
         restart_ext,    use_restart_time, restart_format, lcdf64,       &
         restart_root,   restart_stride, restart_iotasks, restart_rearranger, &
         restart_deflate, restart_chunksize, restart_mod, write_histrest,&
-        pointer_file,   dumpfreq,       dumpfreq_n,      dump_last,     &
-        diagfreq,       diag_type,      diag_file,       history_format,&
+        pointer_file,   dumpfreq_unit,  dumpfreq_n,      dump_last,     &
+        diagfreq_n,     diag_type,      diag_file,       history_format,&
         history_root,   history_stride, history_iotasks, history_rearranger, &
         histfile_freq,  histfile_freq_n,hist_time_axis,                 &
         print_global,   print_points,   latpnt,          lonpnt,        &
-        debug_forcing,  histfreq,       histfreq_n,      hist_avg,      &
+        debug_forcing,  histfreq_unit,  histfreq_n,      hist_avg,      &
         hist_suffix,    history_deflate, history_chunksize,             &
         history_dir,    history_file,   history_precision, cpl_bgc,     &
         histfreq_base,  dumpfreq_base,  timer_stats,     memory_stats,  &
         conserv_check,  debug_model,    debug_model_step,               &
         debug_model_i,  debug_model_j,  debug_model_iblk, debug_model_task, &
         year_init,      month_init,     day_init,        sec_init,      &
-        write_ic,       incond_dir,     incond_file,     version_name
+        write_ic,       incond_dir,     incond_file,     version_name,  &
+        npt_unit,       npt,            diagfreq,        histfreq,      & ! deprecated
+        dumpfreq                                                          ! deprecated
 
       namelist /grid_nml/ &
         grid_format,    grid_type,       grid_file,     kmt_file,       &
@@ -295,6 +306,7 @@
         oceanmixed_ice, restore_ocn,     trestore,                      &
         precip_units,   default_season,                                 &
         wave_spec_type, nfreq,           wave_height_type,              &
+        dt_wavefracture,                                                &
         atm_data_type,  ocn_data_type,   bgc_data_type, fe_data_type,   &
         ice_data_type,  ice_data_conc,   ice_data_dist,                 &
         fyear_init,     ycycle,          wave_spec_file,restart_coszen, &
@@ -328,9 +340,14 @@
 #endif
       numin = 11             ! min allowed unit number
       numax = 99             ! max allowed unit number
-      npt = 99999            ! total number of time steps (dt)
-      npt_unit = '1'         ! units of npt 'y', 'm', 'd', 's', '1'
-      diagfreq = 24          ! how often diag output is written
+      ! frequency and run length settings are blank or -99 here, so that the
+      ! deprecated names can be detected, the defaults are set where they are checked
+      runlen_unit = ' '      ! units of runlen_n 'y', 'm', 'd', 'h', 's', '1' (default '1')
+      runlen_n = -99         ! run length in runlen_unit (default 99999)
+      diagfreq_n = -99       ! diag output every diagfreq_n timesteps (default 24)
+      npt_unit = ' '         ! deprecated, runlen_unit
+      npt = -99              ! deprecated, runlen_n
+      diagfreq = -99         ! deprecated, diagfreq_n
       debug_model  = .false. ! debug output
       debug_model_step = 0   ! debug model after this step number
       debug_model_i = -1     ! debug model local i index
@@ -344,12 +361,9 @@
       bfbflag = 'off'        ! off = optimized
       diag_type = 'stdout'
       diag_file = 'ice_diag.d'
-      histfreq(:) = 'x'
-      histfreq(1) = '1'      ! output frequency option for different streams
-      histfreq(2) = 'h'      ! output frequency option for different streams
-      histfreq(3) = 'd'      ! output frequency option for different streams
-      histfreq(4) = 'm'      ! output frequency option for different streams
-      histfreq(5) = 'y'      ! output frequency option for different streams
+      histfreq_unit(:) = ' ' ! output frequency option for different streams
+                             ! (default 'x', stream not used)
+      histfreq(:) = ' '      ! deprecated, histfreq_unit
       histfreq_n(:) = 1      ! output frequency
       histfreq_base(:) = 'zero' ! output frequency reference date
       hist_avg(:) = .true.   ! if true, write time-averages (not snapshots)
@@ -372,11 +386,10 @@
       cpl_bgc = .false.      ! couple bgc thru driver
       incond_dir = history_dir ! write to history dir for default
       incond_file = 'iceh_ic'! file prefix
-      dumpfreq(:) = 'x'         ! restart frequency option
-      dumpfreq_n(:) = 1         ! restart frequency
+      dumpfreq_unit(:) = ' '    ! restart frequency option (default runlen_unit,'x',...)
+      dumpfreq(:) = ' '         ! deprecated, dumpfreq_unit
+      dumpfreq_n(:) = 1         ! restart frequency (runlen_n if dumpfreq_unit is not set)
       dumpfreq_base(:) = 'init' ! restart frequency reference date
-      dumpfreq(1) = 'y'         ! restart frequency option
-      dumpfreq_n(1) = 1         ! restart frequency
       dump_last = .false.    ! write restart on last time step
       restart_dir  = './'    ! write to executable dir for default
       restart_file = 'iced'  ! restart file name prefix
@@ -571,6 +584,7 @@
       ice_ref_salinity = 4.0_dbl_kind ! Ice reference salinity for coupling
       oceanmixed_ice  = .false.   ! if true, use internal ocean mixed layer
       wave_height_type= 'internal'! type of wave height forcing
+      dt_wavefracture = -1.0_dbl_kind ! wave fracture interval (s), -1: every timestep (dt)
       wave_spec_type  = 'none'    ! type of wave spectrum forcing
       nfreq           = 25        ! number of wave frequencies
       wave_spec_file  = ' '       ! wave forcing file name
@@ -601,7 +615,7 @@
       lonpnt(2) = -45._dbl_kind   ! longitude of point 2 (deg)
 
 #ifndef CESMCOUPLED
-      runid   = 'unknown'   ! run ID used in CESM and for machine 'bering'
+      runid   = 'unknown'   ! run ID used in CESM
       runtype = 'initial'   ! run type: 'initial', 'continue'
       restart = .false.     ! if true, read ice state from restart file
       use_restart_time = .false.   ! if true, use time info written in file
@@ -698,6 +712,15 @@
                     trim(tmpstr2), file=__FILE__, line=__LINE__)
             endif
          end do
+
+         runlen_unit = lower_case(runlen_unit)
+         npt_unit = lower_case(npt_unit)
+         do n = 1, max_nstrm
+            histfreq_unit(n) = lower_case(histfreq_unit(n))
+            histfreq(n) = lower_case(histfreq(n))
+            dumpfreq_unit(n) = lower_case(dumpfreq_unit(n))
+            dumpfreq(n) = lower_case(dumpfreq(n))
+         enddo
 
          ! read grid_nml
          nml_name = 'grid_nml'
@@ -976,6 +999,9 @@
       call broadcast_scalar(npt,                  master_task)
       call broadcast_scalar(npt_unit,             master_task)
       call broadcast_scalar(diagfreq,             master_task)
+      call broadcast_scalar(runlen_n,             master_task)
+      call broadcast_scalar(runlen_unit,          master_task)
+      call broadcast_scalar(diagfreq_n,           master_task)
       call broadcast_scalar(debug_model,          master_task)
       call broadcast_scalar(debug_model_step,     master_task)
       call broadcast_scalar(debug_model_i,        master_task)
@@ -991,8 +1017,10 @@
       call broadcast_scalar(diag_file,            master_task)
       do n = 1, max_nstrm
          call broadcast_scalar(histfreq(n),       master_task)
+         call broadcast_scalar(histfreq_unit(n),  master_task)
          call broadcast_scalar(histfreq_base(n),  master_task)
          call broadcast_scalar(dumpfreq(n),       master_task)
+         call broadcast_scalar(dumpfreq_unit(n),  master_task)
          call broadcast_scalar(dumpfreq_base(n),  master_task)
          call broadcast_scalar(hist_suffix(n),    master_task)
          call broadcast_scalar(histfile_freq(n), master_task)
@@ -1196,6 +1224,7 @@
       call broadcast_scalar(precip_units,         master_task)
       call broadcast_scalar(oceanmixed_ice,       master_task)
       call broadcast_scalar(wave_height_type,     master_task)
+      call broadcast_scalar(dt_wavefracture,      master_task)
       call broadcast_scalar(wave_spec_type,       master_task)
       call broadcast_scalar(wave_spec_file,       master_task)
       call broadcast_scalar(nfreq,                master_task)
@@ -1849,6 +1878,81 @@
          abort_list = trim(abort_list)//":22"
       endif
 
+      ! run length and history, restart and diagnostic frequencies:
+      ! deprecated names, defaults and checks
+
+      ! a deprecated name is used with a warning, setting both names is an error,
+      ! settings that are not set (-99 or blank) get the default
+      if (npt /= -99 .and. runlen_n /= -99) then
+         if (my_task == master_task) write(nu_diag,*) subname//' ERROR: both npt and runlen_n are set'
+         abort_list = trim(abort_list)//":71"
+      elseif (npt /= -99) then
+         if (my_task == master_task) write(nu_diag,*) subname//' WARNING: npt is deprecated, use runlen_n'
+         runlen_n = npt
+      elseif (runlen_n == -99) then
+         runlen_n = 99999
+      endif
+      if (diagfreq /= -99 .and. diagfreq_n /= -99) then
+         if (my_task == master_task) write(nu_diag,*) subname//' ERROR: both diagfreq and diagfreq_n are set'
+         abort_list = trim(abort_list)//":71"
+      elseif (diagfreq /= -99) then
+         if (my_task == master_task) write(nu_diag,*) subname//' WARNING: diagfreq is deprecated, use diagfreq_n'
+         diagfreq_n = diagfreq
+      elseif (diagfreq_n == -99) then
+         diagfreq_n = 24
+      endif
+      if (npt_unit /= ' ' .and. runlen_unit /= ' ') then
+         if (my_task == master_task) write(nu_diag,*) subname//' ERROR: both npt_unit and runlen_unit are set'
+         abort_list = trim(abort_list)//":71"
+      elseif (npt_unit /= ' ') then
+         if (my_task == master_task) write(nu_diag,*) subname//' WARNING: npt_unit is deprecated, use runlen_unit'
+         runlen_unit = npt_unit
+      elseif (runlen_unit == ' ') then
+         runlen_unit = '1'
+      endif
+      if (any(histfreq /= ' ') .and. any(histfreq_unit /= ' ')) then
+         if (my_task == master_task) write(nu_diag,*) subname//' ERROR: both histfreq and histfreq_unit are set'
+         abort_list = trim(abort_list)//":71"
+      elseif (any(histfreq /= ' ')) then
+         if (my_task == master_task) write(nu_diag,*) subname//' WARNING: histfreq is deprecated, use histfreq_unit'
+         histfreq_unit = histfreq
+      endif
+      do n = 1, max_nstrm
+         if (histfreq_unit(n) == ' ') histfreq_unit(n) = 'x'
+      enddo
+      if (any(dumpfreq /= ' ') .and. any(dumpfreq_unit /= ' ')) then
+         if (my_task == master_task) write(nu_diag,*) subname//' ERROR: both dumpfreq and dumpfreq_unit are set'
+         abort_list = trim(abort_list)//":71"
+      elseif (any(dumpfreq /= ' ')) then
+         if (my_task == master_task) write(nu_diag,*) subname//' WARNING: dumpfreq is deprecated, use dumpfreq_unit'
+         dumpfreq_unit = dumpfreq
+      endif
+      if (all(dumpfreq_unit == ' ')) then
+         ! no restart frequency set, restart at the end of the run
+         dumpfreq_unit(1) = runlen_unit
+         dumpfreq_n(1) = runlen_n
+      endif
+      do n = 1, max_nstrm
+         if (dumpfreq_unit(n) == ' ') dumpfreq_unit(n) = 'x'
+      enddo
+      ! run length in timesteps, for drivers that do not call calc_timesteps
+      npt = runlen_n
+
+      if (len_trim(runlen_unit) /= 1 .or. scan(runlen_unit(1:1),'ymdhs1') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for runlen_unit: '//trim(runlen_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,1'
+         endif
+         abort_list = trim(abort_list)//":72"
+      endif
+
+      if (diagfreq_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagfreq_n must be 0 (off) or more: ',diagfreq_n
+         endif
+         abort_list = trim(abort_list)//":75"
+      endif
+
       do n = 1,max_nstrm
          if (histfreq_base(n) /= 'init' .and. histfreq_base(n) /= 'zero') then
             write (nu_diag,*) subname//' ERROR: bad value for histfreq_base, allowed values: init, zero: '//trim(histfreq_base(n))
@@ -1888,13 +1992,21 @@
             abort_list = trim(abort_list)//":25"
          endif
 
-         if (.not.(scan(dumpfreq(n)(1:1),'ymdhx1YMDHX') == 1 .and. (dumpfreq(n)(2:2) == '1' .or. dumpfreq(n)(2:2) == ' '))) then
+         if (.not.(scan(dumpfreq_unit(n)(1:1),'ymdhsnx1') == 1 .and. &
+                   (dumpfreq_unit(n)(2:2) == '1' .or. dumpfreq_unit(n)(2:2) == ' '))) then
             if (my_task == master_task) then
-               write(nu_diag,*) subname//' WARNING: unrecognized dumpfreq=', trim(dumpfreq(n))
-               write(nu_diag,*) subname//' WARNING:   No restarts files will be written for this stream'
-               write(nu_diag,*) subname//' WARNING:   Allowed values : y,m,d,h,x,1 followed by an optional 1'
+               write(nu_diag,*) subname//' ERROR: bad value for dumpfreq_unit: '//trim(dumpfreq_unit(n))
+               write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,x,1, optionally followed by 1'
             endif
-            dumpfreq(n) = 'x'
+            abort_list = trim(abort_list)//":73"
+         endif
+
+         if (len_trim(histfreq_unit(n)) /= 1 .or. scan(histfreq_unit(n)(1:1),'ymdhsn1x') /= 1) then
+            if (my_task == master_task) then
+               write(nu_diag,*) subname//' ERROR: bad value for histfreq_unit: '//trim(histfreq_unit(n))
+               write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1,x'
+            endif
+            abort_list = trim(abort_list)//":74"
          endif
       enddo
 
@@ -2010,6 +2122,10 @@
       if (icepack_warnings_aborted()) call abort_ice(error_message=subname//'Icepack Abort1', &
          file=__FILE__, line=__LINE__)
 
+      ! dt_wavefracture = -1 : wave fracture every timestep (default)
+      ! dt_wavefracture =  0 : wave fracture at the wave forcing record times
+      if (dt_wavefracture < c0) dt_wavefracture = dt
+
       wave_spec = .false.
       if (tr_fsd) then
          if (trim(wave_spec_type) /= 'none') then
@@ -2023,9 +2139,47 @@
             endif
          endif
          if (.not.(wave_spec)) then
-            write (nu_diag,*) 'WARNING: tr_fsd=T but wave_spec=F - not recommended'
-            if (trim(wave_height_type) /= 'none') then
-               write (nu_diag,*) 'WARNING: Wave_spec=F, wave_height_type/=none, wave_sig_ht = 0'
+            if (my_task == master_task) then
+               write (nu_diag,*) 'WARNING: tr_fsd=T but wave_spec=F - not recommended'
+               if (trim(wave_height_type) /= 'none') then
+                  write (nu_diag,*) 'WARNING: Wave_spec=F, wave_height_type/=none, wave_sig_ht = 0'
+               endif
+            endif
+         endif
+         ! dt_wavefracture must be a whole number of model timesteps (or 0)
+         if (dt_wavefracture /= c0 .and. (nint(dt_wavefracture/dt) < 1 .or. &
+             abs(dt_wavefracture - real(nint(dt_wavefracture/dt),kind=dbl_kind)*dt) > 1.0e-6_dbl_kind*dt)) then
+            if (my_task == master_task) then
+               write (nu_diag,*) 'ERROR: dt_wavefracture must be 0 or a positive multiple of dt'
+               write (nu_diag,*) 'ERROR: dt_wavefracture, dt = ',dt_wavefracture, dt
+            endif
+            abort_list = trim(abort_list)//":71"
+         endif
+      endif
+
+      !-----------------------------------------------------------------
+      ! A wave spectrum file with its own 'time' and 'wavefreq' variables
+      ! defines nfreq and the frequencies, so check the file here, before
+      ! any array dimensioned with nfreq is allocated.
+      !-----------------------------------------------------------------
+      if (wave_spec .and. (trim(wave_spec_type) == 'constant' .or. &
+                           trim(wave_spec_type) == 'random')) call wave_spec_files
+
+      ! dt_wavefracture = 0 needs a wave forcing time axis (checked in wave_spec_files)
+      if (tr_fsd .and. dt_wavefracture == c0 .and. .not. (wave_spec .and. wave_spec_timefreq)) then
+         if (my_task == master_task) then
+            write (nu_diag,*) 'ERROR: dt_wavefracture = 0 requires a wave_spec_file with time and wavefreq variables'
+         endif
+         abort_list = trim(abort_list)//":72"
+      endif
+
+      ! Check if wave_spec_type is set but no floe size distribution (tr_fsd)
+      if (trim(wave_spec_type) /= 'none') then
+         if (.not.(tr_fsd)) then
+            if (my_task == master_task) then
+               write (nu_diag,*) &
+                  "WARNING: tr_fsd=F but wave_spec_type/=none " // &
+                  "- wave spectrum not used"
             endif
          endif
       endif
@@ -2060,7 +2214,7 @@
          if (my_task == master_task) then
             write(nu_diag,*) subname//' ERROR: unknown grid_ice: '//trim(grid_ice)
          endif
-         abort_list = trim(abort_list)//":64"
+         abort_list = trim(abort_list)//":73"
       endif
 
       grid_atm_thrm = 'T'
@@ -2590,6 +2744,16 @@
                write(nu_diag,1030) ' wave_spec_type   = ', trim(wave_spec_type),trim(tmpstr2)
             endif
             write(nu_diag,1020) ' nfreq            = ', nfreq,' : number of wave spectral forcing frequencies'
+            if (dt_wavefracture == c0) then
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture, &
+                  ' : wave fracture at the wave forcing record times, interval-integrated'
+            elseif (dt_wavefracture > dt) then
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture, &
+                  ' : seconds between wave fracture computations, interval-integrated'
+            else
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture,' : wave fracture computed every timestep'
+            endif
+
             if (trim(wave_height_type) == 'internal') then
                tmpstr2 = ' : use internally generated wave height'
             elseif (trim(wave_height_type) == 'coupled') then
@@ -2748,9 +2912,9 @@
          write(nu_diag,1021) ' day_init         = ', day_init
          write(nu_diag,1021) ' sec_init         = ', sec_init
          write(nu_diag,1021) ' istep0           = ', istep0
-         write(nu_diag,1031) ' npt_unit         = ', trim(npt_unit)
-         write(nu_diag,1021) ' npt              = ', npt
-         write(nu_diag,1021) ' diagfreq         = ', diagfreq
+         write(nu_diag,1031) ' runlen_unit      = ', trim(runlen_unit)
+         write(nu_diag,1021) ' runlen_n         = ', runlen_n
+         write(nu_diag,1021) ' diagfreq_n       = ', diagfreq_n
          write(nu_diag,1011) ' print_global     = ', print_global
          write(nu_diag,1011) ' print_points     = ', print_points
          write(nu_diag,1011) ' debug_model      = ', debug_model
@@ -2765,7 +2929,7 @@
          write(nu_diag,1021) ' numin            = ', numin
          write(nu_diag,1021) ' numax            = ', numax
          write(nu_diag,1011) ' grid_outfile     = ', grid_outfile
-         write(nu_diag,1033) ' histfreq         = ', histfreq(1:max_nstrm-1)
+         write(nu_diag,1033) ' histfreq_unit    = ', histfreq_unit(1:max_nstrm-1)
          write(nu_diag,1023) ' histfreq_n       = ', histfreq_n(1:max_nstrm-1)
          write(nu_diag,1033) ' histfreq_base    = ', histfreq_base(1:max_nstrm-1)
          write(nu_diag,1013) ' hist_avg         = ', hist_avg(1:max_nstrm-1)
@@ -2787,7 +2951,7 @@
             write(nu_diag,1039) ' Initial condition will be written in ', &
                                trim(incond_dir)
          endif
-         write(nu_diag,1033) ' dumpfreq         = ', dumpfreq(1:max_nstrm-1)
+         write(nu_diag,1033) ' dumpfreq_unit    = ', dumpfreq_unit(1:max_nstrm-1)
          write(nu_diag,1023) ' dumpfreq_n       = ', dumpfreq_n(1:max_nstrm-1)
          write(nu_diag,1033) ' dumpfreq_base    = ', dumpfreq_base(1:max_nstrm-1)
          write(nu_diag,1011) ' dump_last        = ', dump_last

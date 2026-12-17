@@ -2,6 +2,7 @@
 smoke          gx3     8x2        diag1,run5day
 smoke          gx3     1x1        debug,diag1,run2day
 smoke          gx3     1x4        debug,diag1,run2day
+smoke          gx3     4x1        debug,run1sec
 smoke          gx3     4x1        debug,diag1,run5day
 restart        gx3     8x2        debug
 restart        gx3     8x2        debug,gx3nc
@@ -76,6 +77,7 @@ smoke          gx3     4x2        fsd1,diag24,run5day,debug
 smoke          gx3     8x2        fsd12,diag24,run5day
 restart        gx3     4x2        fsd12,debug,short
 smoke          gx3     8x2        fsd12ww3,diag24,run1day
+smoke          gx3     8x2        fsd12wam,diag24,run1day
 smoke          gx3     4x1        isotope,debug
 restart        gx3     8x2        isotope
 smoke          gx3     4x1        snwitdrdg,snwgrain,icdefault,debug
