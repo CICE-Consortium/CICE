@@ -41,6 +41,7 @@
                       broadcast_array_real_1d, &
                       broadcast_array_int_1d,  &
                       broadcast_array_log_1d,  &
+                      broadcast_array_char_1d, &
                       broadcast_array_dbl_2d,  &
                       broadcast_array_real_2d, &
                       broadcast_array_int_2d,  &
@@ -414,6 +415,44 @@ subroutine broadcast_array_log_1d(array, root_pe)
 !-----------------------------------------------------------------------
 
  end subroutine broadcast_array_log_1d
+
+!***********************************************************************
+
+subroutine broadcast_array_char_1d(array, root_pe)
+
+!  Broadcasts array of character strings from one processor (root_pe)
+!  to all other processors. This is a specific instance of the generic
+!  broadcast\_array interface.
+
+   integer (int_kind), intent(in) :: &
+     root_pe              ! processor number to broadcast from
+
+   character (len=*), dimension(:), intent(inout) :: &
+     array                ! array to be broadcast
+
+!-----------------------------------------------------------------------
+!
+!  local variables
+!
+!-----------------------------------------------------------------------
+
+   integer (int_kind) :: &
+     clength,            &! length of character
+     ierr                 ! MPI error flag
+   character(len=*), parameter :: subname = '(broadcast_array_char_1d)'
+
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   clength = len(array(1))*size(array)
+
+   call MPI_BCAST(array, clength, MPI_CHARACTER, root_pe, MPI_COMM_ICE, ierr)
+   call MPI_BARRIER(MPI_COMM_ICE, ierr)
+#endif
+
+!--------------------------------------------------------------------
+
+ end subroutine broadcast_array_char_1d
 
 !***********************************************************************
 

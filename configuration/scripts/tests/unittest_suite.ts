@@ -34,8 +34,9 @@ unittest       gbox80  1x1x24x23x18  halochk,debug
 unittest       gbox80  2x2x24x23     halochk
 unittest       gbox80  1x1x23x24x16  halochk,bccyclic,debug
 unittest       gbox80  3x2x23x24     halochk,bccyclic
-unittest       gbox80  6x1x23x25     halochk,bcopen,debug
-unittest       gbox80  1x1x25x23x20  halochk,bcopen
+unittest       gbox80  6x1x23x25     halochk,bcnone,debug
+unittest       gbox80  6x1x23x25     halochk,bcopen,nghost2,debug
+unittest       gbox80  1x1x25x23x20  halochk,bcopen,nghost2
 unittest       gbox80  1x1x22x25     halochk,bczerogradient,nghost2,debug
 unittest       gbox80  6x1x25x22x4   halochk,bczerogradient,nghost2
 unittest       gbox80  5x2x25x22x5   halochk,bclinearextrap,nghost2,debug
@@ -59,8 +60,8 @@ unittest       tx1     1x1x95x65     halochk,dwblockall,bctripolet
 unittest       gx3     4x2           halochk,dwblockall,debug
 unittest       gx3     8x2x16x12x10  halochk,bccyclic,dwblockall
 unittest       gx3     8x2x16x12     halochk,bccyclic,dwblockall
-unittest       gx3     17x1x16x12x10 halochk,bcopen,dwblockall
-unittest       gx3     17x1x16x12    halochk,bcopen,dwblockall
+unittest       gx3     17x1x16x12x10 halochk,bcopen,nghost2,dwblockall
+unittest       gx3     17x1x16x12    halochk,bcopen,nghost2,dwblockall
 unittest       tx1     4x2           halochk,dwblockall
 unittest       tx1     4x2           halochk,dwblockall,bctripolet
 unittest       tx1     4x2x65x45x10  halochk,dwblockall
@@ -81,9 +82,9 @@ unittest       gx3     1x1x12x13     gathscatchk,debug
 unittest       gbox80  4x2           gathscatchk
 unittest       gbox80  4x2x15x14     gathscatchk,debug
 unittest       gbox80  1x1x14x13     gathscatchk
-unittest       gbox80  4x2           gathscatchk,bcopen,debug
-unittest       gbox80  4x2x14x13     gathscatchk,bcopen
-unittest       gbox80  1x1x13x14     gathscatchk,bcopen,debug
+unittest       gbox80  4x2           gathscatchk,bcopen,nghost2,debug
+unittest       gbox80  4x2x14x13     gathscatchk,bcopen,nghost2
+unittest       gbox80  1x1x13x14     gathscatchk,bcopen,nghost2,debug
 unittest       gbox80  4x2           gathscatchk,bccyclic
 unittest       gbox80  4x2x13x14     gathscatchk,bccyclic,debug
 unittest       gbox80  1x1x17x14     gathscatchk,bccyclic
