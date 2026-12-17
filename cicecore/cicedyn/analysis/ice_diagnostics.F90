@@ -748,7 +748,7 @@
 
       subroutine init_mass_diags(every_step)
 
-      use ice_calendar, only: write_diag, write_diagnc, diagnc_unit
+      use ice_calendar, only: write_diag, write_diagnc, diagncfreq_unit
       use ice_constants, only: field_loc_center
       use ice_domain, only: distrb_info, nblocks
       use ice_domain_size, only: n_iso, n_aero, ncat, max_blocks
@@ -782,7 +782,7 @@
       if (present(every_step)) l_every_step = every_step
       if (.not. l_every_step) then
          if (.not. ((write_diag .and. (print_global .or. print_points)) .or. &
-                    (write_diagnc .and. diagnc_unit /= 'x'))) return
+                    (write_diagnc .and. diagncfreq_unit /= 'x'))) return
       endif
 
       call icepack_query_tracer_flags(tr_aero_out=tr_aero, tr_pond_topo_out=tr_pond_topo)
@@ -1597,7 +1597,7 @@
       use ice_domain_size, only: max_blocks, n_iso, n_aero
       use ice_global_reductions, only: global_sum
       use ice_grid, only: tarean, tareas
-      use ice_calendar, only: diagnc_unit
+      use ice_calendar, only: diagncfreq_unit
 
       integer (kind=int_kind) :: &
          n                 ! tracer index
@@ -1628,7 +1628,7 @@
       n_hdiag = n_hdiag_core
 
       ! conservation diagnostics for the log (print_global) and always for netcdf
-      hdiag_global_on = print_global .or. diagnc_unit /= 'x'
+      hdiag_global_on = print_global .or. diagncfreq_unit /= 'x'
 
       ! a hemisphere without grid cells (e.g. regional domains) is written as missing
       work1(:,:,:) = c1

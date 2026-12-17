@@ -137,10 +137,10 @@
 
       character (len=1), public :: &
          diagfreq_unit = '1'  , & ! diagnostic output frequency unit, 'y','m','d','n','h','s','1'
-         diagnc_unit = 'x'        ! netcdf diagnostics frequency unit, 'y','m','d','n','h','s','1','x' off
+         diagncfreq_unit = 'x'        ! netcdf diagnostics frequency unit, 'y','m','d','n','h','s','1','x' off
 
       integer (kind=int_kind), public :: &
-         diagnc_n = 1             ! netcdf diagnostics frequency (10 = once per 10 diagnc_unit)
+         diagncfreq_n = 1             ! netcdf diagnostics frequency (10 = once per 10 diagncfreq_unit)
 
       character (len=2), public :: &
          runlen_unit = '1',        & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
@@ -482,7 +482,7 @@
                                     elapsed_seconds)
       write_diag = freq_now(diagfreq_unit, diagfreq_n, istep, &
                             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
-      write_diagnc = freq_now(diagnc_unit, diagnc_n, istep, &
+      write_diagnc = freq_now(diagncfreq_unit, diagncfreq_n, istep, &
                             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
 
       if (my_task == master_task .and. write_diag &

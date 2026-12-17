@@ -1513,7 +1513,7 @@ Diagnostic Files
 ****************
 
 Unlike the history files, which contain gridded fields, the diagnostic output (as either a text log or netcdf) only
-contains global scalars (hemispheric totals, means and maxima). It is generally small in filesize
+contains global scalars (hemispheric totals, means and maxima). The file is generally small in size
 and uses minimal compute resources to write.
 
 The hemispheric diagnostics can be written to the log file, to a netcdf file, or both.
@@ -1524,8 +1524,8 @@ are controlled separately:
    :header: "", "log", "netcdf"
    :widths: 15, 30, 30
 
-   "turn on", "on by default, off with ``diagfreq_n = 0``", "off by default, on with ``diagnc_unit`` not ``x``"
-   "frequency", "every ``diagfreq_n`` ``diagfreq_unit``", "every ``diagnc_n`` ``diagnc_unit``"
+   "turn on", "on by default, off with ``diagfreq_n = 0``", "off by default, on with ``diagncfreq_unit`` not ``x``"
+   "frequency", "every ``diagfreq_n`` ``diagfreq_unit``", "every ``diagncfreq_n`` ``diagncfreq_unit``"
    "values", "instantaneous", "time averages (``diagnc_avg = .true.``) or instantaneous"
    "conservation diagnostics", "with ``print_global``", "always"
    "point diagnostics", "with ``print_points``", "no"
@@ -1573,7 +1573,7 @@ The netcdf file contains, for each hemisphere:
 The sea-ice area is the sum of ice concentration times cell area over all cells,
 and the extent is the area of cells with concentration greater than 15%.
 When comparing with sea-ice area from passive microwave observations, an area
-calculated only from cells with concentration greater than 15% is more accurate 
+calculated only from cells with concentration greater than 15% is more accurate
 (:cite:`Meier26`, section 3.4.1.3).
 
 If ``diagnc_avg`` is true (the default), values are averaged over each
@@ -1584,7 +1584,7 @@ conservation errors are over a single timestep, so they are only written for
 instantaneous values.
 
 The file is written to ``history_dir`` and its name is ``history_file``
-followed by the frequency (``diagnc_n`` and ``diagnc_unit``, with ``ts`` for
+followed by the frequency (``diagncfreq_n`` and ``diagncfreq_unit``, with ``ts`` for
 timesteps and ``dom`` for day of month), for example **iceh_diag_1d.nc** for
 daily averages or **iceh_diag_6h_inst.nc** for 6-hourly instantaneous values.
 The format, compression and precision follow ``history_format``,

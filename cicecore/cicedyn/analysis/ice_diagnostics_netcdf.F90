@@ -1,6 +1,6 @@
 !=======================================================================
 
-! Hemispheric diagnostics written to a netcdf file at diagnc_unit, as time
+! Hemispheric diagnostics written to a netcdf file at diagncfreq_unit, as time
 ! averages over each interval (diagnc_avg) or instantaneous values.
 !
 ! The diagnostics are global sums or maxima of per grid cell values, using the
@@ -88,15 +88,15 @@
 
 ! Hemispheric netcdf diagnostics for this timestep, called every timestep
 ! from the drivers.  Accumulates time averages and writes a record at
-! diagnc_unit (write_diagnc).
+! diagncfreq_unit (write_diagnc).
 
       subroutine diagnc_step
 
-      use ice_calendar, only: write_diagnc, diagnc_unit, write_histrest, write_restart
+      use ice_calendar, only: write_diagnc, diagncfreq_unit, write_histrest, write_restart
 
       character(len=*), parameter :: subname = '(diagnc_step)'
 
-      if (diagnc_unit == 'x') return
+      if (diagncfreq_unit == 'x') return
 
       if (diagnc_avg) call accum_diagnc()
 
@@ -825,13 +825,13 @@
 
 !=======================================================================
 
-! Frequency for the netcdf diagnostics filenames, diagnc_n followed by
-! diagnc_unit, with 'ts' for timesteps and 'dom' for day of month,
+! Frequency for the netcdf diagnostics filenames, diagncfreq_n followed by
+! diagncfreq_unit, with 'ts' for timesteps and 'dom' for day of month,
 ! eg 1d, 6h, 3600s, 24ts, 15dom
 
       function diagnc_freq_str() result(fstr)
 
-      use ice_calendar, only: diagnc_unit, diagnc_n
+      use ice_calendar, only: diagncfreq_unit, diagncfreq_n
 
       character (len=char_len) :: &
          fstr            ! frequency string
@@ -839,15 +839,15 @@
       character (len=3) :: &
          ustr            ! unit string
 
-      select case (diagnc_unit)
+      select case (diagncfreq_unit)
       case ('1')
          ustr = 'ts'
       case ('n')
          ustr = 'dom'
       case default
-         ustr = diagnc_unit
+         ustr = diagncfreq_unit
       end select
-      write(fstr,'(i0,a)') diagnc_n, trim(ustr)
+      write(fstr,'(i0,a)') diagncfreq_n, trim(ustr)
 
       end function diagnc_freq_str
 

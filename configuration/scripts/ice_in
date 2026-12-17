@@ -35,8 +35,8 @@
     bfbflag        = 'off'
     diagfreq_n     = 24
     diagfreq_unit  = '1'
-    diagnc_unit    = 'x'
-    diagnc_n       = 1
+    diagncfreq_unit = 'x'
+    diagncfreq_n    = 1
     diagnc_avg     = .true.
     diag_type      = 'stdout'
     diag_file      = 'ice_diag.d'
