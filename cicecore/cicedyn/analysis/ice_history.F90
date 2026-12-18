@@ -1751,13 +1751,13 @@
              ns1, f_siflsaltbot, avg_ice_present='final', mask_ice_free_points=.true.)
 
          call define_hist_field(n_siflsensbot,"siflsensbot","W/m2",tstr2D, tcstr, &
-             "net upward sensible heat flux under sea ice",                       &
+             "net sensible heat flux under sea ice",                              &
              "net sensible heat flux under sea ice from or to the ocean, positive down", c1, c0, &
              ns1, f_siflsensbot, avg_ice_present='init', mask_ice_free_points=.true.)
 
          call define_hist_field(n_siflsenstop,"siflsenstop","W/m2",tstr2D, tcstr, &
              "net downward sensible heat flux over sea ice",                      &
-             "positive down", c1, c0,                                         &
+             "positive down", c1, c0,                                             &
              ns1, f_siflsenstop, avg_ice_present='init', mask_ice_free_points=.true.)
 
          call define_hist_field(n_siflswdbot,"siflswdbot","W/m2",tstr2D, tcstr, &
@@ -1774,7 +1774,7 @@
 
          call define_hist_field(n_siflswutop,"siflswutop","W/m2",tstr2D, tcstr,  &
              "upwelling shortwave flux over sea ice",                            &
-             "upward shortwave flux from the sea-ice surface to the atmospherei, positive up", &
+             "upward shortwave flux from the sea-ice surface to the atmosphere, positive up", &
              c1, c0,                                                             &
              ns1, f_siflswutop, avg_ice_present='init', mask_ice_free_points=.true.)
 
@@ -2021,7 +2021,7 @@
 
          call define_hist_field(n_sisndmasssubl,"sisndmasssubl","kg m-2 s-1",tstr2D, tcstr, &
              "snow mass rate of change through evaporation or sublimation",                 &
-             "postive up", c1, c0,                                                          &
+             "positive up", c1, c0,                                                         &
              ns1, f_sisndmasssubl, avg_ice_present='none', mask_ice_free_points=.false.)
 
          call define_hist_field(n_sisnhc,"sisnhc","J m-2",tstr2D, tcstr, &
