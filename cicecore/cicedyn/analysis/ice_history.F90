@@ -466,6 +466,11 @@
          f_flatn_ai = lower_case(f_flatn_ai)
          f_fsensn_ai = lower_case(f_fsensn_ai)
          f_keffn_top = lower_case(f_keffn_top)
+         f_aicenrestore = lower_case(f_aicenrestore)
+         f_vicenrestore = lower_case(f_vicenrestore)
+         f_vsnonrestore = lower_case(f_vsnonrestore)
+         f_uvelrestore = lower_case(f_uvelrestore)
+         f_vvelrestore = lower_case(f_vvelrestore)
          f_Tinz = lower_case(f_Tinz)
          f_Sinz = lower_case(f_Sinz)
          f_Tsnz = lower_case(f_Tsnz)
@@ -851,6 +856,12 @@
       call broadcast_scalar (f_flatn_ai, master_task)
       call broadcast_scalar (f_fsensn_ai, master_task)
 
+      call broadcast_scalar (f_aicenrestore, master_task)
+      call broadcast_scalar (f_vicenrestore, master_task)
+      call broadcast_scalar (f_vsnonrestore, master_task)
+      call broadcast_scalar (f_uvelrestore, master_task)
+      call broadcast_scalar (f_vvelrestore, master_task)
+
 !      call broadcast_scalar (f_field3dz, master_task)
       call broadcast_scalar (f_keffn_top, master_task)
       call broadcast_scalar (f_Tinz, master_task)
@@ -967,6 +978,16 @@
              "ice velocity (y)",                                   &
              "positive is y direction on U grid", c1, c0,          &
              ns1, f_vvel)
+
+         call define_hist_field(n_uvelrestore,"uvelrestore","m/s",ustr2D, ucstr, &
+             "ice velocity (x) restoring",                                   &
+             "positive is x direction on U grid", c1, c0,          &
+             ns1, f_uvelrestore)
+
+         call define_hist_field(n_vvelrestore,"vvelrestore","m/s",ustr2D, ucstr, &
+             "ice velocity (y) restoring",                                   &
+             "positive is y direction on U grid", c1, c0,          &
+             ns1, f_vvelrestore)
 
          call define_hist_field(n_icespd,"icespd","m/s",ustr2D, ucstr, &
              "sea ice speed",                                          &
@@ -2134,6 +2155,18 @@
               "sensible heat flux, category","weighted by ice area", c1, c0,      &
               ns1, f_fsensn_ai)
 
+           call define_hist_field(n_aicenrestore,"aicenrestore","1",tstr3Dc, tcstr, &
+              "ice area restoring, categories","none", c1, c0,                  &
+              ns1, f_aicenrestore)
+
+           call define_hist_field(n_vicenrestore,"vicenrestore","m",tstr3Dc, tcstr, &
+              "ice volume restoring, categories","none", c1, c0,                &
+              ns1, f_vicenrestore)
+
+           call define_hist_field(n_vsnonrestore,"vsnonrestore","m",tstr3Dc, tcstr, &
+              "snow depth on ice restoring, categories","volume per unit area of snow", c1, c0, &
+              ns1, f_vsnonrestore)
+
            call define_hist_field(n_keffn_top,"keffn_top","W/m^2/K",tstr3Dc, tcstr, &
               "effective thermal conductivity of the top ice layer, categories", &
               "multilayer scheme", c1, c0,      &
@@ -2457,6 +2490,8 @@
           f_rhos_cmp, f_rhos_cnt, n_rhos_cmp, n_rhos_cnt
       use ice_history_drag, only: accum_hist_drag
       use ice_history_fsd, only: accum_hist_fsd
+      use ice_restoring, only: aicendrestore, vicendrestore, vsnondrestore, &
+          uveldrestore, vveldrestore
       use ice_state ! almost everything
       use ice_timers, only: ice_timer_start, ice_timer_stop, timer_readwrite
 
@@ -2625,6 +2660,10 @@
              call accum_hist_field(n_uvel,   iblk, uvel(:,:,iblk), a2D)
          if (f_vvel   (1:1) /= 'x') &
              call accum_hist_field(n_vvel,   iblk, vvel(:,:,iblk), a2D)
+         if (f_uvelrestore(1:1) /= 'x') &
+             call accum_hist_field(n_uvelrestore,   iblk, uveldrestore(:,:,iblk), a2D)
+         if (f_vvelrestore(1:1) /= 'x') &
+             call accum_hist_field(n_vvelrestore,   iblk, vveldrestore(:,:,iblk), a2D)
          if (f_icespd   (1:1) /= 'x') &
              call accum_hist_field(n_icespd,   iblk, sqrt( &
                                   (uvel(:,:,iblk)*uvel(:,:,iblk)) + &
@@ -3414,6 +3453,15 @@
          if (f_snowfracn(1:1) /= 'x') &
              call accum_hist_field(n_snowfracn-n2D, iblk, ncat_hist, &
                                    snowfracn(:,:,1:ncat_hist,iblk), a3Dc)
+         if (f_aicenrestore(1:1) /= 'x') &
+             call accum_hist_field(n_aicenrestore-n2D, iblk, ncat_hist, &
+                                   aicendrestore(:,:,1:ncat_hist,iblk), a3Dc)
+         if (f_vicenrestore(1:1) /= 'x') &
+             call accum_hist_field(n_vicenrestore-n2D, iblk, ncat_hist, &
+                                   vicendrestore(:,:,1:ncat_hist,iblk), a3Dc)
+         if (f_vsnonrestore(1:1) /= 'x') &
+             call accum_hist_field(n_vsnonrestore-n2D, iblk, ncat_hist, &
+                                   vsnondrestore(:,:,1:ncat_hist,iblk), a3Dc)
          if (f_keffn_top (1:1) /= 'x') &
              call accum_hist_field(n_keffn_top-n2D, iblk, ncat_hist, &
                                    keffn_top(:,:,1:ncat_hist,iblk), a3Dc)

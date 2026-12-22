@@ -1,0 +1,20 @@
+restore_ice = .true.
+restore_flds  = 'aice','hice','hsno','uvel','vvel'
+restore_data  = 'initial'
+restore_mask  = 'all'
+restore_timescale = 30.
+histfreq_unit = 'd','x','x','x','x'
+histfreq_n    = 1
+hist_avg  = .true.
+f_aice  = 'd'
+f_aicen = 'd'
+f_vicen = 'd'
+f_vsnon = 'd'
+f_uvel  = 'd'
+f_vvel  = 'd'
+f_aicenrestore = 'd'
+f_vicenrestore = 'd'
+f_vsnonrestore = 'd'
+f_uvelrestore  = 'd'
+f_vvelrestore  = 'd'
+
