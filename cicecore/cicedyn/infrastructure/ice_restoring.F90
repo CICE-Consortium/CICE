@@ -49,14 +49,15 @@
       use ice_blocks, only: block, get_block, nx_block, ny_block, nghost, &
           nblocks_x, nblocks_y, &
           ew_boundary_type, ns_boundary_type
-      use ice_calendar, only: dt, myear, mmonth, mday, msec, calendar_date2time
+      use ice_calendar, only: dt, myear, mmonth, mday, msec, calendar_date2time, lower_case
       use ice_communicate, only: my_task, master_task
       use ice_constants, only: c0, c1, c2, p2, p5, c4
       use ice_domain_size, only: nx_global, ny_global, ncat, max_blocks, &
           nilyr, nslyr, nfsd, n_iso, n_aero
       use ice_domain, only: nblocks, blocks_ice, num_setboundary_files, &
           max_setboundary_flds, num_setboundary_flds, setboundary_ice, &
-          setboundary_data, setboundary_flds, setboundary_files, setboundary_cycling
+          setboundary_data, setboundary_flds, setboundary_files, setboundary_cycling, &
+          setboundary_startdate, setboundary_stopdate
       use ice_exit, only: abort_ice
       use ice_fileunits, only: nu_diag
       use icepack_intfc, only: icepack_warnings_flush, icepack_warnings_aborted
@@ -75,7 +76,7 @@
                 ice_restoring_interior, ice_restoring_setboundary
 
       integer (kind=int_kind), parameter, public :: &
-         max_restore_flds = 10, &  ! max restoring fields
+         max_restore_flds = 16, &  ! max restoring fields
          max_restore_files = 100   ! max input restoring files
 
       integer (kind=int_kind), public :: &
@@ -87,10 +88,13 @@
       !-----------------------------------------------------------------
 
       logical (kind=log_kind), public :: &
-         restore_ice                 ! restore ice state if true
+         restore_ice, &              ! restore ice state if true
+         debug_restore = .false.     ! turn on debugging in restoring code
 
       character (char_len_long), public :: &
          restore_cycling, &          ! restore data cycling option
+         restore_startdate, &        ! restore data start date
+         restore_stopdate, &         ! restore data stop date
          restore_data, &             ! restore data option
          restore_mask                ! restoring mask option
 
@@ -113,7 +117,7 @@
       ! potential restoring fields
       !-----------------------------------------------------------------
 
-      logical :: &
+      logical (kind=log_kind) :: &
          do_aice_restore,  & ! flag for aice_restore
          do_vice_restore,  & ! flag for vice_restore
          do_vsno_restore,  & ! flag for vsno_restore
@@ -180,13 +184,25 @@
       !-----------------------------------------------------------------
 
       logical (kind=log_kind) :: &
-         restore_on = .true.  ! flag if restoring is on at this timestep, for "extend"
+         restore_startflag, & ! restoring start date flag
+         restore_stopflag,  & ! restoring end date flag
+         restore_on           ! flag if restoring is on at this timestep, for "extend"
+
+      integer (kind=int_kind) ::  &
+         restore_startyy,   & ! restore start date year
+         restore_startmm,   & ! restore start date month
+         restore_startdd,   & ! restore start date day
+         restore_startss,   & ! restore start date secondsr
+         restore_stopyy,    & ! restore stop date year
+         restore_stopmm,    & ! restore stop date month
+         restore_stopdd,    & ! restore stop date day
+         restore_stopss       ! restore stop date secondsr
 
       logical (kind=log_kind), dimension (:,:,:), allocatable, target :: &
-         mask_restore         ! mask where restoring is applied
+         mask_restore         ! mask where restoring is applied, namelist depenedent
 
       real (kind=dbl_kind), dimension (:,:,:), allocatable, target :: &
-         fval_restore         ! restore forcing weight based on restoring_time (0.-1.)
+         fval_restore         ! restore forcing weight based on namelist restoring_time (0.-1.)
 
       ! time axis, 1d, all files
 
@@ -277,13 +293,25 @@
       !-----------------------------------------------------------------
 
       logical (kind=log_kind) :: &
+         setboundary_startflag, & ! restoring start date flag
+         setboundary_stopflag,  & ! restoring end date flag
          setboundary_on = .true.  ! flag if restoring is on at this timestep, for "extend"
 
+      integer (kind=int_kind) ::  &
+         setboundary_startyy,   & ! setboundary start date year
+         setboundary_startmm,   & ! setboundary start date month
+         setboundary_startdd,   & ! setboundary start date day
+         setboundary_startss,   & ! setboundary start date secondsr
+         setboundary_stopyy,    & ! setboundary stop date year
+         setboundary_stopmm,    & ! setboundary stop date month
+         setboundary_stopdd,    & ! setboundary stop date day
+         setboundary_stopss       ! setboundary stop date secondsr
+
       logical (kind=log_kind), dimension (:,:,:), allocatable, target :: &
-         mask_setboundary         ! mask where boundary is applied
+         mask_setboundary         ! mask where boundary is applied, NOT set by namelist
 
       real (kind=dbl_kind), dimension (:,:,:), allocatable, target :: &
-         fval_setboundary         ! boundary forcing weight based, set to 1
+         fval_setboundary         ! boundary forcing weight based, set to 1, NOT set by namelist
 
       ! time axis, 1d, all files
 
@@ -302,6 +330,22 @@
 
       character (len=32), dimension(:), allocatable :: &
          setboundary_ftimedate    ! date values on setboundary files yyyymmddsssss
+
+      !-----------------------------------------------------------------
+      ! total drestoring fields
+      !-----------------------------------------------------------------
+
+      real (kind=dbl_kind), dimension (:,:,:,:), allocatable, public :: &
+         aicendrestore, &  ! aicen restoring term
+         vicendrestore, &  ! vicen restoring term
+         vsnondrestore     ! vsnon restoring term
+
+      real (kind=dbl_kind), dimension (:,:,:,:,:), allocatable, public :: &
+         trcrndrestore     ! trcrn restoring term
+
+      real (kind=dbl_kind), dimension (:,:,:), allocatable, public :: &
+         uveldrestore, &   ! uvel restoring term
+         vveldrestore      ! vvel restoring term
 
 !=======================================================================
 
@@ -324,14 +368,18 @@
          minn                  ! restoring index
 
       type (block) :: &
-         this_block           ! block info for current block
+         this_block            ! block info for current block
 
       real (dbl_kind) :: &
-         frestore, &              ! frestore computed from restore_timescale
-         secday               ! seconds per day
+         frestore, &           ! frestore computed from restore_timescale
+         secday                ! seconds per day
+
+      integer (kind=int_kind) :: &
+         ntrcr                 ! number of tracers in use
 
       character(len=*), parameter :: subname = '(ice_restoring_init)'
 
+      call icepack_query_tracer_sizes(ntrcr_out=ntrcr)
       call icepack_query_parameters(secday_out=secday)
       call icepack_warnings_flush(nu_diag)
       if (icepack_warnings_aborted()) call abort_ice(error_message=subname, &
@@ -341,6 +389,20 @@
 
       restore_on = .true.
       setboundary_on = .true.
+
+      ! Initialize start and stop dates
+
+      call ice_restoring_convertdate(restore_startdate, 'restore_startdate', restore_cycling, &
+         restore_startflag, restore_startyy, restore_startmm, restore_startdd, restore_startss)
+      call ice_restoring_convertdate(restore_stopdate, 'restore_stopdate', restore_cycling, &
+         restore_stopflag, restore_stopyy, restore_stopmm, restore_stopdd, restore_stopss)
+
+      call ice_restoring_convertdate(setboundary_startdate, 'setboundary_startdate', setboundary_cycling, &
+         setboundary_startflag, setboundary_startyy, setboundary_startmm, setboundary_startdd, setboundary_startss)
+      call ice_restoring_convertdate(setboundary_stopdate, 'setboundary_stopdate', setboundary_cycling, &
+         setboundary_stopflag, setboundary_stopyy, setboundary_stopmm, setboundary_stopdd, setboundary_stopss)
+
+      ! Initialize logic and allocate arrays
 
       call ice_restoring_setup('restore',  &
            num_restore_flds, restore_flds, &
@@ -399,8 +461,7 @@
       !-----------------------------------------------------------------------
 
       allocate (fval_restore(nx_block,ny_block,max_blocks), &
-                mask_restore(nx_block,ny_block,max_blocks), &
-                stat=ierr)
+                mask_restore(nx_block,ny_block,max_blocks), stat=ierr)
       if (ierr/=0) call abort_ice(error_message=subname//' ERROR: Out of memory5', &
          file=__FILE__, line=__LINE__)
 
@@ -476,8 +537,7 @@
       !-----------------------------------------------------------------------
 
       allocate (fval_setboundary(nx_block,ny_block,max_blocks), &
-                mask_setboundary(nx_block,ny_block,max_blocks), &
-                stat=ierr)
+                mask_setboundary(nx_block,ny_block,max_blocks), stat=ierr)
       if (ierr/=0) call abort_ice(error_message=subname//' ERROR: Out of memory5', &
          file=__FILE__, line=__LINE__)
 
@@ -525,6 +585,26 @@
             enddo
          endif
       enddo
+
+      !-----------------------------------------------------------------------
+      ! initialize restoring terms
+      !-----------------------------------------------------------------------
+
+      allocate (aicendrestore(nx_block,ny_block,ncat,max_blocks), &
+                vicendrestore(nx_block,ny_block,ncat,max_blocks), &
+                vsnondrestore(nx_block,ny_block,ncat,max_blocks), &
+                trcrndrestore(nx_block,ny_block,ntrcr,ncat,max_blocks), &
+                uveldrestore(nx_block,ny_block,max_blocks), &
+                vveldrestore(nx_block,ny_block,max_blocks), stat=ierr)
+      if (ierr/=0) call abort_ice(error_message=subname//' ERROR: Out of memoryhf', &
+         file=__FILE__, line=__LINE__)
+
+      aicendrestore = c0
+      vicendrestore = c0
+      vsnondrestore = c0
+      trcrndrestore = c0
+      uveldrestore  = c0
+      vveldrestore  = c0
 
    end subroutine ice_restoring_init
 
@@ -737,7 +817,7 @@
       if (.not. restore_ice) return
 
       ! return if no valid restoring data
-      if (.not.restore_on) return
+      if (.not. restore_on) return
 
       ! return if no fields set by user
       if (num_restore_flds == 0) return
@@ -800,16 +880,19 @@
 
          if (psetfld /= 'none') then
 
-            if (.not.fldflag(n)) then
-               if (my_task == master_task) &
-                              write(nu_diag,*) subname,' setting restore field '//trim(psetfld)
-               fldflag(n) = .true.
-               do k = 1,num_restore_flds
-                  if (.not.fldflag(k)) then
-                     if (my_task == master_task) &
-                              write(nu_diag,*) subname,' waiting to set '//trim(restore_flds(k))
-                  endif
-               enddo
+            ! debug restoring logic on first call
+            if (debug_restore) then
+               if (.not.fldflag(n)) then
+                  if (my_task == master_task) &
+                                 write(nu_diag,*) subname,' setting restore field '//trim(psetfld)
+                  fldflag(n) = .true.
+                  do k = 1,num_restore_flds
+                     if (.not.fldflag(k)) then
+                        if (my_task == master_task) &
+                                 write(nu_diag,*) subname,' waiting to set '//trim(restore_flds(k))
+                     endif
+                  enddo
+               endif
             endif
 
             do iblk = 1, nblocks
@@ -877,7 +960,7 @@
       if (.not. setboundary_ice) return
 
       ! return if no valid restoring data
-      if (.not.setboundary_on) return
+      if (.not. setboundary_on) return
 
       ! return if no fields set by user
       if (num_setboundary_flds == 0) return
@@ -950,16 +1033,19 @@
 
          if (psetfld /= 'none') then
 
-            if (.not.fldflag(n)) then
-               if (my_task == master_task) &
-                              write(nu_diag,*) subname,' setting boundary field '//trim(psetfld)
-               fldflag(n) = .true.
-               do k = 1,num_setboundary_flds
-                  if (.not.fldflag(k)) then
-                     if (my_task == master_task) &
-                              write(nu_diag,*) subname,' waiting to set '//trim(setboundary_flds(k))
-                  endif
-               enddo
+            ! debug restoring logic on first call
+            if (debug_restore) then
+               if (.not.fldflag(n)) then
+                  if (my_task == master_task) &
+                                 write(nu_diag,*) subname,' setting boundary field '//trim(psetfld)
+                  fldflag(n) = .true.
+                  do k = 1,num_setboundary_flds
+                     if (.not.fldflag(k)) then
+                        if (my_task == master_task) &
+                                 write(nu_diag,*) subname,' waiting to set '//trim(setboundary_flds(k))
+                     endif
+                  enddo
+               endif
             endif
 
             do iblk = 1, nblocks
@@ -1011,6 +1097,65 @@
 
 !=======================================================================
 ! Private
+!=======================================================================
+! Converts x_date string into yy, mm, dd, ss integers
+
+   subroutine ice_restoring_convertdate(x_date, x_str, x_cycling, x_flag, x_yy, x_mm, x_dd, x_ss)
+
+      character(len=*), intent(in) :: &
+         x_date, &     ! input date character string
+         x_str,  &     ! info string
+         x_cycling     ! cycling setting
+
+      logical (kind=log_kind), intent(inout) :: &
+         x_flag        ! flag whether x_date is set
+
+      integer (kind=int_kind), intent(out) :: &
+         x_yy, &       ! x_date year
+         x_mm, &       ! x_date month
+         x_dd, &       ! x_date day
+         x_ss          ! x_date seconds
+
+      ! local variables
+
+      integer (kind=int_kind) :: &
+         ios           ! error flag
+
+      character(len=*), parameter :: subname = '(ice_restoring_convertdate)'
+
+      x_flag = .false.
+      x_yy = -1  ! set to invalid values
+      x_mm = -1
+      x_dd = -1
+      x_ss = -1
+
+      ! start and stop date must be of form yyyy-mm-dd-sssss
+      ! abort if start or stop dates set with annual
+      if (x_date /= 'unset') then
+         x_flag = .true.
+         read(x_date(1:4)  ,'(I4)',iostat=ios) x_yy
+         if (ios/=0) call abort_ice(error_message=subname// &
+            ' ERROR: '//trim(x_str)//' yy form yyyy-mm-dd-sssss '//trim(x_date), &
+            file=__FILE__, line=__LINE__)
+         read(x_date(6:7)  ,'(I2)',iostat=ios) x_mm
+         if (ios/=0) call abort_ice(error_message=subname// &
+            ' ERROR: '//trim(x_str)//' mm form yyyy-mm-dd-sssss '//trim(x_date), &
+            file=__FILE__, line=__LINE__)
+         read(x_date(9:10) ,'(I2)',iostat=ios) x_dd
+         if (ios/=0) call abort_ice(error_message=subname// &
+            ' ERROR: '//trim(x_str)//' dd form yyyy-mm-dd-sssss '//trim(x_date), &
+            file=__FILE__, line=__LINE__)
+         read(x_date(12:16),'(I5)',iostat=ios) x_ss
+         if (ios/=0) call abort_ice(error_message=subname// &
+            ' ERROR: '//trim(x_str)//' ss form yyyy-mm-dd-sssss '//trim(x_date), &
+            file=__FILE__, line=__LINE__)
+      endif
+
+      if (debug_restore .and. my_task == master_task) write(nu_diag,'(a,1x,a,1x,a,4i6)') &
+               subname,trim(x_str),trim(x_date),x_yy,x_mm,x_dd,x_ss
+
+   end subroutine ice_restoring_convertdate
+
 !=======================================================================
 ! Sets data arrays for outside bcs and internal restoring and setboundary
 
@@ -1147,7 +1292,7 @@
       enddo
 
       if (x_cycling /= 'none' .and. x_cycling /= 'annual' .and. &
-          x_cycling /= 'extend' .and. x_cycling /= 'extendoff') then
+          x_cycling /= 'extend') then
          call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: x_cycling not supported '//trim(x_cycling), &
             file=__FILE__, line=__LINE__)
       endif
@@ -1231,20 +1376,17 @@
       !-----------------------------------------------------------------------
 
       if (do_aice_x) then
-         allocate (aice_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (aice_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory aice', &
             file=__FILE__, line=__LINE__)
          aice_x(:,:,:) = c0
-         allocate (aicen_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (aicen_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory aicen', &
             file=__FILE__, line=__LINE__)
          aicen_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (aice_x1(nx_block,ny_block,max_blocks), &
-                      aice_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      aice_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 aice', &
                file=__FILE__, line=__LINE__)
             aice_x1(:,:,:) = c0
@@ -1253,20 +1395,17 @@
       endif
 
       if (do_vice_x) then
-         allocate (vice_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (vice_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vice', &
             file=__FILE__, line=__LINE__)
          vice_x(:,:,:) = c0
-         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vicen', &
             file=__FILE__, line=__LINE__)
          vicen_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (vice_x1(nx_block,ny_block,max_blocks), &
-                      vice_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      vice_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 vice', &
                file=__FILE__, line=__LINE__)
             vice_x1(:,:,:) = c0
@@ -1275,20 +1414,17 @@
       endif
 
       if (do_vsno_x) then
-         allocate (vsno_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (vsno_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vsno', &
             file=__FILE__, line=__LINE__)
          vsno_x(:,:,:) = c0
-         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vsnon', &
             file=__FILE__, line=__LINE__)
          vsnon_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (vsno_x1(nx_block,ny_block,max_blocks), &
-                      vsno_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      vsno_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 vsno', &
                file=__FILE__, line=__LINE__)
             vsno_x1(:,:,:) = c0
@@ -1298,20 +1434,17 @@
 
       if (do_hice_x) then
          ! read hice_x but then convert to vicen_x for restoring
-         allocate (hice_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (hice_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory hice', &
             file=__FILE__, line=__LINE__)
          hice_x(:,:,:) = c0
-         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vicen', &
             file=__FILE__, line=__LINE__)
          vicen_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (hice_x1(nx_block,ny_block,max_blocks), &
-                      hice_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      hice_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 hice', &
                file=__FILE__, line=__LINE__)
             hice_x1(:,:,:) = c0
@@ -1321,20 +1454,17 @@
 
       if (do_hsno_x) then
          ! read hsno_x but then convert to vsnon_x for restoring
-         allocate (hsno_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (hsno_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory hsno', &
             file=__FILE__, line=__LINE__)
          hsno_x(:,:,:) = c0
-         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vsnon', &
             file=__FILE__, line=__LINE__)
          vsnon_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (hsno_x1(nx_block,ny_block,max_blocks), &
-                      hsno_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      hsno_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 hsno', &
                file=__FILE__, line=__LINE__)
             hsno_x1(:,:,:) = c0
@@ -1343,20 +1473,17 @@
       endif
 
       if (do_trcr_x) then
-         allocate (trcr_x(nx_block,ny_block,ntrcr,max_blocks), &
-                   stat=ierr)
+         allocate (trcr_x(nx_block,ny_block,ntrcr,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory trcr', &
             file=__FILE__, line=__LINE__)
          trcr_x(:,:,:,:) = c0
-         allocate (trcrn_x(nx_block,ny_block,ntrcr,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (trcrn_x(nx_block,ny_block,ntrcr,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory trcrn', &
             file=__FILE__, line=__LINE__)
          trcrn_x(:,:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (trcr_x1(nx_block,ny_block,ntrcr,max_blocks), &
-                      trcr_x2(nx_block,ny_block,ntrcr,max_blocks), &
-                      stat=ierr)
+                      trcr_x2(nx_block,ny_block,ntrcr,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 trcr', &
                file=__FILE__, line=__LINE__)
             trcr_x1(:,:,:,:) = c0
@@ -1365,15 +1492,13 @@
       endif
 
       if (do_uvel_x) then
-         allocate (uvel_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (uvel_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory uvel', &
             file=__FILE__, line=__LINE__)
          uvel_x(:,:,:) = c0
          if (x_data == 'files') then
             allocate (uvel_x1(nx_block,ny_block,max_blocks), &
-                      uvel_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      uvel_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 uvel', &
                file=__FILE__, line=__LINE__)
             uvel_x1(:,:,:) = c0
@@ -1382,15 +1507,13 @@
       endif
 
       if (do_vvel_x) then
-         allocate (vvel_x(nx_block,ny_block,max_blocks), &
-                   stat=ierr)
+         allocate (vvel_x(nx_block,ny_block,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vvel', &
             file=__FILE__, line=__LINE__)
          vvel_x(:,:,:) = c0
          if (x_data == 'files') then
             allocate (vvel_x1(nx_block,ny_block,max_blocks), &
-                      vvel_x2(nx_block,ny_block,max_blocks), &
-                      stat=ierr)
+                      vvel_x2(nx_block,ny_block,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 vvel', &
                file=__FILE__, line=__LINE__)
             vvel_x1(:,:,:) = c0
@@ -1399,15 +1522,13 @@
       endif
 
       if (do_aicen_x) then
-         allocate (aicen_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (aicen_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory aicen', &
             file=__FILE__, line=__LINE__)
          aicen_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (aicen_x1(nx_block,ny_block,ncat,max_blocks), &
-                      aicen_x2(nx_block,ny_block,ncat,max_blocks), &
-                      stat=ierr)
+                      aicen_x2(nx_block,ny_block,ncat,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 aicen', &
                file=__FILE__, line=__LINE__)
             aicen_x1(:,:,:,:) = c0
@@ -1416,15 +1537,13 @@
       endif
 
       if (do_vicen_x) then
-         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vicen_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vicen', &
             file=__FILE__, line=__LINE__)
          vicen_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (vicen_x1(nx_block,ny_block,ncat,max_blocks), &
-                      vicen_x2(nx_block,ny_block,ncat,max_blocks), &
-                      stat=ierr)
+                      vicen_x2(nx_block,ny_block,ncat,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 vicen', &
                file=__FILE__, line=__LINE__)
             vicen_x1(:,:,:,:) = c0
@@ -1433,15 +1552,13 @@
       endif
 
       if (do_vsnon_x) then
-         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (vsnon_x(nx_block,ny_block,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory vsnon', &
             file=__FILE__, line=__LINE__)
          vsnon_x(:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (vsnon_x1(nx_block,ny_block,ncat,max_blocks), &
-                      vsnon_x2(nx_block,ny_block,ncat,max_blocks), &
-                      stat=ierr)
+                      vsnon_x2(nx_block,ny_block,ncat,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 vsnon', &
                file=__FILE__, line=__LINE__)
             vsnon_x1(:,:,:,:) = c0
@@ -1450,15 +1567,13 @@
       endif
 
       if (do_trcrn_x) then
-         allocate (trcrn_x(nx_block,ny_block,ntrcr,ncat,max_blocks), &
-                   stat=ierr)
+         allocate (trcrn_x(nx_block,ny_block,ntrcr,ncat,max_blocks), stat=ierr)
          if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory trcrn', &
             file=__FILE__, line=__LINE__)
          trcrn_x(:,:,:,:,:) = c0
          if (x_data == 'files') then
             allocate (trcrn_x1(nx_block,ny_block,ntrcr,ncat,max_blocks), &
-                      trcrn_x2(nx_block,ny_block,ntrcr,ncat,max_blocks), &
-                      stat=ierr)
+                      trcrn_x2(nx_block,ny_block,ntrcr,ncat,max_blocks), stat=ierr)
             if (ierr/=0) call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: Out of memory12 trcrn', &
                file=__FILE__, line=__LINE__)
             trcrn_x1(:,:,:,:,:) = c0
@@ -1804,20 +1919,22 @@
          enddo  ! x_files_list
 
          ! write out time axis info
-         if (csiz1 < 20) then
-            do m = 1, csiz1
-               write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
-                                              trim(x_files_timedate(m))
-            enddo
-         else
-            do m = 1, 8
-               write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
-                                              trim(x_files_timedate(m))
-            enddo
-            do m = csiz1-7, csiz1
-               write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
-                                              trim(x_files_timedate(m))
-            enddo
+         if (debug_restore) then
+            if (csiz1 < 20) then
+               do m = 1, csiz1
+                  write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
+                                                 trim(x_files_timedate(m))
+               enddo
+            else
+               do m = 1, 8
+                  write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
+                                                 trim(x_files_timedate(m))
+               enddo
+               do m = csiz1-7, csiz1
+                  write(nu_diag,'(2a,3i4,1x,a)') subname,' time axis ',m,x_files_timefile(m),x_files_timeindx(m), &
+                                                 trim(x_files_timedate(m))
+               enddo
+            endif
          endif
 
       endif  ! master_task
@@ -1881,6 +1998,8 @@
          m,                  & ! counters
          yy1, mm1, dd1, ss1, & ! time axis date
          yy2, mm2, dd2, ss2, & ! time axis date
+         startyy, startmm, startdd, startss, & ! start date
+         stopyy , stopmm , stopdd , stopss , & ! stop date
          ntime, ntimem1,     & ! closest higher and lower time axis entry
          datafileindx          ! data file index to be read
 
@@ -1893,6 +2012,8 @@
 
       logical (kind=log_kind) :: &
          foundtime, &          ! found time flag
+         startflag, &          ! start date is active
+         stopflag, &           ! stop date is active
          x_ext                 ! extended file flag
 
       logical (kind=log_kind) :: &
@@ -1955,23 +2076,27 @@
 
       character(len=*), parameter :: subname = '(ice_restoring_data_interpolate)'
 
-      ! Know time axis is monotonically increasing, find closest higher time in time axis
-      ! Start search with current index
-      ! Initial value of tindex_x = 0
-      ! Support annual cycling, treat wrap-around special, ignore forcing data year
-      ! Support extend cycling, extending lowest and highest time axis data indefinitely
-
-      x_on = .true.
+      ! setup local data
 
       if (trim(x_option) == 'restore') then
-         do_aice_x = do_aice_restore
-         do_vice_x = do_vice_restore
-         do_vsno_x = do_vsno_restore
-         do_hice_x = do_hice_restore
-         do_hsno_x = do_hsno_restore
-         do_uvel_x = do_uvel_restore
-         do_vvel_x = do_vvel_restore
-         do_trcr_x = do_trcr_restore
+         startflag  = restore_startflag
+         startyy    = restore_startyy
+         startmm    = restore_startmm
+         startdd    = restore_startdd
+         startss    = restore_startss
+         stopflag   = restore_stopflag
+         stopyy     = restore_stopyy
+         stopmm     = restore_stopmm
+         stopdd     = restore_stopdd
+         stopss     = restore_stopss
+         do_aice_x  = do_aice_restore
+         do_vice_x  = do_vice_restore
+         do_vsno_x  = do_vsno_restore
+         do_hice_x  = do_hice_restore
+         do_hsno_x  = do_hsno_restore
+         do_uvel_x  = do_uvel_restore
+         do_vvel_x  = do_vvel_restore
+         do_trcr_x  = do_trcr_restore
          do_aicen_x = do_aicen_restore
          do_vicen_x = do_vicen_restore
          do_vsnon_x = do_vsnon_restore
@@ -2002,14 +2127,24 @@
          trcrn_x1 => trcrn_restore1; trcrn_x2 => trcrn_restore2
          x_ext = restore_ext
       elseif (trim(x_option) == 'setboundary') then
-         do_aice_x = do_aice_setboundary
-         do_vice_x = do_vice_setboundary
-         do_vsno_x = do_vsno_setboundary
-         do_hice_x = do_hice_setboundary
-         do_hsno_x = do_hsno_setboundary
-         do_uvel_x = do_uvel_setboundary
-         do_vvel_x = do_vvel_setboundary
-         do_trcr_x = do_trcr_setboundary
+         startflag  = setboundary_startflag
+         startyy    = setboundary_startyy
+         startmm    = setboundary_startmm
+         startdd    = setboundary_startdd
+         startss    = setboundary_startss
+         stopflag   = setboundary_stopflag
+         stopyy     = setboundary_stopyy
+         stopmm     = setboundary_stopmm
+         stopdd     = setboundary_stopdd
+         stopss     = setboundary_stopss
+         do_aice_x  = do_aice_setboundary
+         do_vice_x  = do_vice_setboundary
+         do_vsno_x  = do_vsno_setboundary
+         do_hice_x  = do_hice_setboundary
+         do_hsno_x  = do_hsno_setboundary
+         do_uvel_x  = do_uvel_setboundary
+         do_vvel_x  = do_vvel_setboundary
+         do_trcr_x  = do_trcr_setboundary
          do_aicen_x = do_aicen_setboundary
          do_vicen_x = do_vicen_setboundary
          do_vsnon_x = do_vsnon_setboundary
@@ -2043,6 +2178,40 @@
          call abort_ice(error_message=subname//' '//trim(x_option)//' ERROR: x_option not supported ', &
             file=__FILE__, line=__LINE__)
       endif
+
+      ! check start and stop dates
+
+      x_on = .true.
+      if (startflag) then
+         call calendar_date2time(myear,mmonth,mday,msec,atime,startyy,startmm,startdd,startss)
+         if (atime < c0) then
+            x_on = .false.
+            if (debug_restore .and. my_task == master_task) then
+               write(nu_diag,'(2a,4i6)') subname,' starttime restore off mdate',myear,mmonth,mday,msec
+!               write(nu_diag,'(2a,4i6)') subname,' starttime restore off sdate',startyy,startmm,startdd,startss
+!               write(nu_diag,'(2a,g21.10)') subname,' starttime restore off atime',atime
+            endif
+         endif
+      endif
+      if (stopflag) then
+         call calendar_date2time(myear,mmonth,mday,msec,atime,stopyy,stopmm,stopdd,stopss)
+         if (atime > c0) then
+            x_on = .false.
+            if (debug_restore .and. my_task == master_task) then
+               write(nu_diag,'(2a,4i6)') subname,' stoptime restore off mdate',myear,mmonth,mday,msec
+!               write(nu_diag,'(2a,4i6)') subname,' stoptime restore off sdate',stopyy,stopmm,stopdd,stopss
+!               write(nu_diag,'(2a,g21.10)') subname,' stoptime restore off atime',atime
+            endif
+         endif
+      endif
+
+   if (x_on) then
+
+      ! Know time axis is monotonically increasing, find closest higher time in time axis
+      ! Start search with current index
+      ! Initial value of tindex_x = 0
+      ! Support annual cycling, treat wrap-around special, ignore forcing data year
+      ! Support extend cycling, extending lowest and highest time axis data indefinitely
 
       ntime = tindex_x
       atime = -1.0e36
@@ -2095,16 +2264,6 @@
          elseif (ntime == 1) then      ! extend data start of cycle
             ntimem1 = ntime
          endif
-      elseif (x_cycling == 'extendoff') then  ! turn off restoring outside time axis
-         if (m == x_files_timesize+1) then    ! extend data end of cycle
-!            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
-            x_on = .false.
-            return
-         elseif (ntime == 1) then      ! turn off restoring outside time axis
-!            if (my_task == master_task) write(nu_diag,*) subname,' set x_on to false'
-            x_on = .false.
-            return
-         endif
       elseif (x_cycling == 'none') then  ! did not find valid data
          if (.not.foundtime) then
             call abort_ice(subname//' ERROR: failed to find valid times in time axis ', &
@@ -2134,14 +2293,14 @@
                if (do_vicen_x) vicen_x1(:,:,:,:) = vicen_x2(:,:,:,:)
                if (do_vsnon_x) vsnon_x1(:,:,:,:) = vsnon_x2(:,:,:,:)
                if (do_trcrn_x) trcrn_x1(:,:,:,:,:) = trcrn_x2(:,:,:,:,:)
-               if (my_task == master_task) then
+               if (debug_restore .and. my_task == master_task) then
                   write(nu_diag,*) subname,' copy upper to lower '
                endif
             else
                ! read lower data
                datafile = x_files_list(x_files_timefile(ntimem1))
                datafileindx = x_files_timeindx(ntimem1)
-               if (my_task == master_task) then
+               if (debug_restore .and. my_task == master_task) then
                   write(nu_diag,*) subname,' read lower '//trim(datafile),datafileindx
                endif
                call ice_restoring_readdata(trim(datafile), datafileindx, &
@@ -2161,7 +2320,7 @@
          ! read upper data
          datafile = x_files_list(x_files_timefile(ntime))
          datafileindx = x_files_timeindx(ntime)
-         if (my_task == master_task) then
+         if (debug_restore .and. my_task == master_task) then
             write(nu_diag,*) subname,' read upper '//trim(datafile),datafileindx
          endif
          if (ntime == ntimem1) then   ! extended data, read directly to interpolation
@@ -2192,7 +2351,7 @@
 
          ! now finally update tindex_x
          tindex_x = ntime
-         if (my_task == master_task) then
+         if (debug_restore .and. my_task == master_task) then
             write(nu_diag,'(2a,i4,1x,a)') subname,' next higher time updated to ', &
                tindex_x,trim(x_files_timedate(tindex_x))
          endif
@@ -2231,9 +2390,9 @@
                            file=__FILE__, line=__LINE__)
          endif
 
-!         if (my_task == master_task) then
-!            write(nu_diag,'(2a,2f10.4)') subname,' interpolate wgt1, wgt2 = ',wgt1,wgt2
-!         endif
+         if (debug_restore .and. my_task == master_task) then
+            write(nu_diag,'(2a,2f10.4)') subname,' interpolate wgt1, wgt2 = ',wgt1,wgt2
+         endif
 
          if (do_aice_x) aice_x = aice_x1 * wgt1 + aice_x2 * wgt2
          if (do_vice_x) vice_x = vice_x1 * wgt1 + vice_x2 * wgt2
@@ -2250,6 +2409,8 @@
          if (do_trcrn_x) trcrn_x = trcrn_x1 * wgt1 + trcrn_x2 * wgt2
 
       endif
+
+   endif   ! x_on
 
    end subroutine ice_restoring_data_interpolate
 
@@ -2295,21 +2456,12 @@
       lunit = adjustl(timeunit(1:pos-1))
       ldate = adjustl(timeunit(pos+7:len_trim(timeunit)))
 
-      do i = 1,len_trim(lunit)
-         if (iachar(lunit(i:i)) >= iachar('A') .and. iachar(lunit(i:i)) <= iachar('Z')) then
-            lunit(i:i) = achar(iachar(lunit(i:i)) + iachar('a') - iachar('A'))
-         endif
-      enddo
+      lunit = lower_case(lunit)
+      timecal = lower_case(timecal)
 
       do i = 1,len_trim(ldate)
          if (ldate(i:i) == "-" .or. ldate(i:i) == ":") then
             ldate(i:i) = " "
-         endif
-      enddo
-
-      do i = 1,len_trim(timecal)
-         if (iachar(timecal(i:i)) >= iachar('A') .and. iachar(timecal(i:i)) <= iachar('Z')) then
-            timecal(i:i) = achar(iachar(timecal(i:i)) + iachar('a') - iachar('A'))
          endif
       enddo
 
@@ -2700,7 +2852,7 @@
              file=__FILE__, line=__LINE__)
       endif
 
-      if (my_task == master_task) then
+      if (debug_restore .and. my_task == master_task) then
          write (nu_diag,*) subname,' read ',trim(file),' indx = ',fileindx
       endif
 
@@ -3171,7 +3323,7 @@
          i, j, n, nt, ntrcr ! local indices
 
       real(kind=dbl_kind) :: &
-         vr1, vr2     ! restoring weights, vr1=restoring field, vr2=current field
+         vr1        ! restoring weight for the restoring field
 
       real (kind=dbl_kind), dimension (:,:,:), pointer :: &
          aice_x,  & ! concentration of ice
@@ -3259,8 +3411,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               uvel(i,j,iblk) = uvel_x(i,j,iblk)*vr1 + uvel(i,j,iblk)*vr2
+               uveldrestore(i,j,iblk) = vr1 * (uvel_x(i,j,iblk) - uvel(i,j,iblk))
+               uvel(i,j,iblk) = uvel(i,j,iblk) + uveldrestore(i,j,iblk)
             endif
          enddo
          enddo
@@ -3271,8 +3423,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               vvel(i,j,iblk) = vvel_x(i,j,iblk)*vr1 + vvel(i,j,iblk)*vr2
+               vveldrestore(i,j,iblk) = vr1 * (vvel_x(i,j,iblk) - vvel(i,j,iblk))
+               vvel(i,j,iblk) = vvel(i,j,iblk) + vveldrestore(i,j,iblk)
             endif
          enddo
          enddo
@@ -3285,8 +3437,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               aicen (i,j,n,iblk) = aicen_x(i,j,n,iblk)*vr1 + aicen (i,j,n,iblk)*vr2
+               aicendrestore(i,j,n,iblk) = vr1 * (aicen_x(i,j,n,iblk) - aicen(i,j,n,iblk))
+               aicen(i,j,n,iblk) = aicen(i,j,n,iblk) + aicendrestore(i,j,n,iblk)
             endif
          enddo
          enddo
@@ -3301,8 +3453,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               vicen (i,j,n,iblk) = vicen_x(i,j,n,iblk)*vr1 + vicen (i,j,n,iblk)*vr2
+               vicendrestore(i,j,n,iblk) = vr1 * (vicen_x(i,j,n,iblk) - vicen(i,j,n,iblk))
+               vicen(i,j,n,iblk) = vicen(i,j,n,iblk) + vicendrestore(i,j,n,iblk)
             endif
          enddo
          enddo
@@ -3317,8 +3469,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               vsnon(i,j,n,iblk) = vsnon_x(i,j,n,iblk)*vr1 + vsnon(i,j,n,iblk)*vr2
+               vsnondrestore(i,j,n,iblk) = vr1 * (vsnon_x(i,j,n,iblk) - vsnon(i,j,n,iblk))
+               vsnon(i,j,n,iblk) = vsnon(i,j,n,iblk) + vsnondrestore(i,j,n,iblk)
             endif
          enddo
          enddo
@@ -3333,8 +3485,8 @@
          do i = i1,i2
             if (mask_x(i,j,iblk)) then
                vr1 = fval_x(i,j,iblk)
-               vr2 = c1 - vr1
-               trcrn(i,j,nt,n,iblk) = trcrn_x(i,j,nt,n,iblk)*vr1 + trcrn(i,j,nt,n,iblk)*vr2
+               trcrndrestore(i,j,nt,n,iblk) = vr1 * (trcrn_x(i,j,nt,n,iblk) - trcrn(i,j,nt,n,iblk))
+               trcrn(i,j,nt,n,iblk) = trcrn(i,j,nt,n,iblk) + trcrndrestore(i,j,nt,n,iblk)
             endif
          enddo
          enddo

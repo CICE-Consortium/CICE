@@ -72,7 +72,7 @@
       setboundary_ice               ! flag to turn on setboundary feature
 
    integer (kind=int_kind), parameter, public :: &
-      max_setboundary_flds = 10, &  ! max boundary fields
+      max_setboundary_flds = 16, &  ! max boundary fields
       max_setboundary_files = 100   ! max input boundary files
 
    integer (kind=int_kind), public :: &
@@ -81,6 +81,8 @@
 
    character (char_len_long), public :: &
       setboundary_cycling, &        ! setboundary data cycling option
+      setboundary_startdate, &      ! setboundary data start date
+      setboundary_stopdate, &       ! setboundary data stop date
       setboundary_data              ! setboundary data option
 
    character (char_len_long), dimension(max_setboundary_files), public :: &
@@ -168,6 +170,8 @@
                          setboundary_flds,  &
                          setboundary_files, &
                          setboundary_cycling, &
+                         setboundary_startdate, &
+                         setboundary_stopdate, &
                          maskhalo_dyn,      &
                          maskhalo_remap,    &
                          maskhalo_bound,    &
@@ -192,6 +196,8 @@
    setboundary_flds  = ''          ! boundary fields
    setboundary_files(:) = 'unknown'  ! boundary files
    setboundary_cycling = 'none'    ! boundary files cycling option
+   setboundary_startdate = 'unset' ! boundary start date
+   setboundary_stopdate  = 'unset' ! boundary stop date
    maskhalo_dyn      = .false.     ! if true, use masked halos for dynamics
    maskhalo_remap    = .false.     ! if true, use masked halos for transport
    maskhalo_bound    = .false.     ! if true, use masked halos for bound_state
@@ -257,6 +263,8 @@
       call broadcast_scalar(setboundary_files(n),master_task)
    enddo
    call broadcast_scalar(setboundary_cycling, master_task)
+   call broadcast_scalar(setboundary_startdate, master_task)
+   call broadcast_scalar(setboundary_stopdate,  master_task)
    call broadcast_scalar(maskhalo_dyn,      master_task)
    call broadcast_scalar(maskhalo_remap,    master_task)
    call broadcast_scalar(maskhalo_bound,    master_task)
@@ -334,6 +342,8 @@
         write(nu_diag,'(a,a)')'  setboundary_files     = ', trim(setboundary_files(n))
      enddo
      write(nu_diag,'(a,a)')   '  setboundary_cycling   = ', trim(setboundary_cycling)
+     write(nu_diag,'(a,a)')   '  setboundary_startdate = ', trim(setboundary_startdate)
+     write(nu_diag,'(a,a)')   '  setboundary_stopdate  = ', trim(setboundary_stopdate)
      write(nu_diag,'(a,l6)')  '  maskhalo_dyn          = ', maskhalo_dyn
      write(nu_diag,'(a,l6)')  '  maskhalo_remap        = ', maskhalo_remap
      write(nu_diag,'(a,l6)')  '  maskhalo_bound        = ', maskhalo_bound

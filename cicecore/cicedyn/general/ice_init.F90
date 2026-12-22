@@ -137,6 +137,7 @@
           damping_andacc, start_andacc, use_mean_vrel, ortho_type
       use ice_transport_driver, only: advection, conserv_check
       use ice_restoring, only: restore_ice, restore_data, restore_files, restore_cycling, &
+          restore_startdate, restore_stopdate, debug_restore, &
           restore_mask, restore_width, restore_timescale, restore_flds, restore_ext, &
           num_restore_flds, max_restore_flds, num_restore_files, max_restore_files
       use ice_timers, only: timer_stats
@@ -305,7 +306,8 @@
         fbot_xfer_type, update_ocn_f,    l_mpond_fresh, tfrz_option,    &
         saltflux_option,ice_ref_salinity,cpl_frazil,    congel_freeze,  &
         restore_ice,    restore_mask,    restore_data,  restore_width,  &
-        restore_cycling,                                                &
+        restore_cycling,debug_restore,                                  &
+        restore_startdate,               restore_stopdate,              &
         restore_timescale,               restore_files, restore_flds,   &
         oceanmixed_ice, restore_ocn,     trestore,      restore_ext,    &
         precip_units,   default_season,                                 &
@@ -605,7 +607,8 @@
       ocn_data_dir    = 'unknown_ocn_data_dir'
       oceanmixed_file = 'unknown_oceanmixed_file' ! ocean forcing data
       restore_ocn     = .false.   ! restore sst if true
-      trestore        = 90._dbl_kind ! restoring timescale, days (0 instantaneous)
+      trestore        = 90._dbl_kind ! SST restoring timescale, days (0 instantaneous)
+      debug_restore   = .false.   ! restore ice state in interior if true
       restore_ice     = .false.   ! restore ice state in interior if true
       restore_data    = 'unknown' ! restoring dataset
       restore_files(:)= 'unknown' ! restoring files
@@ -613,6 +616,8 @@
       restore_ext     = .false.   ! restore files extended grid
       restore_mask    = 'none'    ! interior restoring mask type
       restore_cycling = 'none'    ! restoring data cycling option
+      restore_startdate = 'unset' ! restoring data start date
+      restore_stopdate  = 'unset' ! restoring data stop date
       restore_width   = 0         ! interior restoring depth from edge
       restore_timescale = 0       ! interior restoring timescale parameter
       restart_mod     = 'none'    ! restart modification option
@@ -1257,6 +1262,7 @@
       call broadcast_scalar(oceanmixed_file,      master_task)
       call broadcast_scalar(restore_ocn,          master_task)
       call broadcast_scalar(trestore,             master_task)
+      call broadcast_scalar(debug_restore,        master_task)
       call broadcast_scalar(restore_ice,          master_task)
       call broadcast_scalar(restore_data,         master_task)
       call broadcast_scalar(restore_ext,          master_task)
@@ -1269,6 +1275,8 @@
       call broadcast_scalar(restore_ext,          master_task)
       call broadcast_scalar(restore_mask,         master_task)
       call broadcast_scalar(restore_cycling,      master_task)
+      call broadcast_scalar(restore_startdate,    master_task)
+      call broadcast_scalar(restore_stopdate,     master_task)
       call broadcast_scalar(restore_width,        master_task)
       call broadcast_scalar(restore_timescale,    master_task)
       call broadcast_scalar(debug_forcing,        master_task)
@@ -3036,9 +3044,12 @@
                write(nu_diag,1000) ' trestore         = ', trestore
          endif
          write(nu_diag,1011) ' restore_ice      = ', restore_ice
+         write(nu_diag,1011) ' debug_restore    = ', debug_restore
          write(nu_diag,1031) ' restore_data     = ', trim(restore_data)
          if (restore_ice) then
             write(nu_diag,1031) ' restore_cycling  = ', trim(restore_cycling)
+            write(nu_diag,1031) ' restore_startdate= ', trim(restore_startdate)
+            write(nu_diag,1031) ' restore_stopdate = ', trim(restore_stopdate)
             write(nu_diag,1031) ' restore_mask     = ', trim(restore_mask)
             write(nu_diag,1021) ' restore_width    = ', restore_width
             write(nu_diag,1000) ' restore_timescale= ', restore_timescale

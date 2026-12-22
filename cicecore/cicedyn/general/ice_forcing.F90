@@ -155,10 +155,10 @@
          ocn_frc_m   ! ocn data for 12 months
 
       logical (kind=log_kind), public :: &
-         restore_ocn                 ! restore sst if true
+         restore_ocn                 ! restore SST if true
 
       real (kind=dbl_kind), public :: &
-         trestore                    ! restoring time scale (days)
+         trestore                    ! SST restoring time scale (days)
 
       logical (kind=log_kind), public :: &
          debug_forcing               ! prints forcing debugging output if true

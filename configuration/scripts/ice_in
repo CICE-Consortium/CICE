@@ -293,10 +293,13 @@
     nfreq           = 25
     dt_wavefracture = -1.0
     restart_coszen  = .false.
+    debug_restore   = .false.
     restore_ice     = .false.
     restore_data    = 'unknown'
     restore_files   = 'unknown'
     restore_cycling = 'none'
+    restore_startdate = 'unset'
+    restore_stopdate  = 'unset'
     restore_ext     = .false.
     restore_flds    = 'none'
     restore_mask    = 'none'
@@ -345,6 +348,8 @@
     setboundary_flds  = 'none'
     setboundary_files = 'unknown'
     setboundary_cycling = 'none'
+    setboundary_startdate = 'unset'
+    setboundary_stopdate = 'unset'
     maskhalo_dyn      = .false.
     maskhalo_remap    = .false.
     maskhalo_bound    = .false.
@@ -651,6 +656,11 @@
     f_fmelttn_ai   = 'x'
     f_flatn_ai     = 'x'
     f_fsensn_ai    = 'x'
+    f_aicenrestore = 'x'
+    f_vicenrestore = 'x'
+    f_vsnonrestore = 'x'
+    f_uvelrestore  = 'x'
+    f_vvelrestore  = 'x'
     f_siage            = 'x'
     f_siconc           = 'x'
     f_sifb             = 'x'

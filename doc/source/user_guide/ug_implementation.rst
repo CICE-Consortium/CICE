@@ -466,17 +466,20 @@ specifies a list of files for use with ``setboundary_data`` = ``files`` or a sin
 with ``setboundary_data`` = ``snapshots``.  The model will generate instantaneous filenames
 of the form {setboundary_files}yyyymmddsssss.nc for snapshots.  The files read by the setboundary 
 feature MUST BE extended grid files on the model grid.  No spatial interpolation is supported
-at this time.  Several different fields can be specified on the boundary including aice, vice, and
-vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
+at this time.  Several different fields can be specified on the boundary including ``aice``, ``vice``, and
+``vsno`` either in total or by category (``aicen``, ``vicen``, ``vsnon``; 
+``hice``, ``hsno``, ``uvel``, and ``vvel``; and tracers, ``trcrn`` by category by specifying
 the ``setboundary_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
 specifying more than one of vice, vicen, or hice.  The
 input data should contain variables with these names except for the tracers which are more complicated.
-See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.  In practice,
-the setboundary feature shares infrastructure with the interior restoring feature, :ref:`restoring`
+``setboundary_cycling``, ``setboundary_startdate``, and ``setboundary_stopdate`` provide controls
+when ``setboundary_data`` is set to ``files``.  See :ref:`restoring` for additional documentation.
+
+In practice, the setboundary feature shares infrastructure with the interior restoring feature, :ref:`restoring`
 and calls the *ice_restoring_setboundary* subroutine in **ice_restoring.F90** to implement the
 feature even though the setboundary feature is only restoring data in the sense that the restoring
 timescale is instantaneous.  The *ice_restoring_setboundary* subroutine can be called as often
-as needed to update the external halo.
+as needed at each timestep to update the external halo.
 
 For regional grids, open boundary conditions (``open``, ``zero_gradient``, ``linear_extrap``) with
 or without explicit setboundary values are typically used.  In these cases, ``nghost`` should be set to 2 in
@@ -506,7 +509,7 @@ CICE supports interior restoring, defined as restoring or nudging to a dataset i
 the interior grid.  The namelist variable ``restore_ice`` 
 turns on the interior restoring capability.  That interior restoring is controlled by
 the namelists ``restore_data``, ``restore_files``, ``restore_ext``, ``restore_flds``, 
-``restore_cycling``, ``restore_mask``, ``restore_width``, and
+``restore_cycling``, ``restore_startdate``, ``restore_stopdate``, ``restore_mask``, ``restore_width``, and
 ``restore_timescale``.  The interior restoring is implemented in **ice_restoring.F90** and
 called using the *ice_restoring_interior* method.  The *ice_restoring_interior* subroutine should
 be called once per timestep for each restoring field because the restoring forcing associated
@@ -516,21 +519,42 @@ with the specified timescale is related to the model timestep.
 model initial conditions,
 ``defined`` which uses a model defined state hardwired into the code, ``snapshots``
 which read a data file at each model timestep, and ``files`` which reads one or more files
-containing a CF compliant time axis that is then interpolated to the model timestep.  ``restore_files``
+containing a CF compliant time axis that is monotonically increasing.  With files, the data is linearly 
+interpolated in time to the model timestep.  ``restore_files``
 specifies a list of files for use with ``restore_data`` = ``files`` or a single file prefix
-with ``restore_data`` = ``snapshots``.  The model will generate instantaneous filenames
-of the form {restore_files}yyyymmddsssss.nc for snapshots.  The files read do not have to be
-extended grid files, but if they are, ``restore_ext`` should be set to true.
-No spatial interpolation is supported
-at this time.  Several different fields can be restored in the interior including aice, vice, and
-vsno either in total or by category; hice, hsno, uvel, and vvel; and tracers by category by specifying
+with ``restore_data`` = ``snapshots``.  For ``snapshots``, instantaneous filenames
+of the form {restore_files}yyyymmddsssss.nc will be read at each timestep for snapshots.  The files 
+read do not have to be extended grid files, but if they are, ``restore_ext`` should be set to true.
+No spatial interpolation is supported at this time.
+
+Several different fields can be restored in the interior including ``aice``, ``vice``, and
+``vsno`` either in total or by category (``aicen``, ``vicen``, and ``vsnon``); ``hice``, ``hsno``, 
+``uvel``, and ``vvel``; and tracers, ``trcrn``, by category by specifying
 the ``restore_flds`` namelist.  Users cannot over subscribe the restoring fields by for instance
 specifying more than one of vice, vicen, or hice.  The
 input data should contain variables with these names except for the tracers which are more complicated.
 See subroutine *ice_restoring_readdata* in **ice_restoring.F90** for more details.
+
 The interior restoring strength is specified by the ``restore_mask``, ``restore_width``, and
 ``restore_timescale`` namelist.  These specify where and how strong to restore the interior
 data.  The ``restore_timescale`` is in days where a value of 0 represents instantaneous restoring.
+Restoring start and end dates can be specified with
+``restore_startdate`` and ``restore_stopdate``.  Those namelist variables are character strings of the
+form yyyy-mm-dd-sssss that specify the model times to start and end the restoring.  If ``restore_startdate``
+or ``restore_stopdate`` are set to ``unset``, the start and/or stop date will be ignored.
+
+The ``restore_cycling`` option applies when ``restore_data`` is set to ``files``.  ``none`` is the default.  In 
+that case if the model time at a restoring timestep is outside the time axis of the input files, the
+model will abort.  If ``restore_cycling`` is set to ``extend``, then any restoring data occuring outside
+the restoring data time axis will be set to the values at the end points.  If ``restore_cycling`` is set to
+``annual``, the restoring data is assumed to be something like an annual climatology where the dates wrap
+around the Dec 31 - Jan 1 calendar dates and there is never an invalid model date.  To restore a fixed
+timestep of data over a set of model dates, set ``restore_data`` to ``files``, generate a datafile with
+a CF time axis, set ``restore_cycling`` to extend, and then specify the ``restore_startdate``
+and ``restore_stopdate`` model dates that restoring data should be applied.
+
+``f_aicenrestore``, ``f_vicenrestore``, ``f_vsnonrestore``, ``f_uvelrestore``, and ``f_vvelrestore`` are 
+namelist settings for writing history fields associated with restoring.
 
 When restoring is applied to the interior, a haloUpdate immediately follows to keep the block halo
 up to date.  Restoring the interior can lead to instabilities in the model state, loss of conservation properties,

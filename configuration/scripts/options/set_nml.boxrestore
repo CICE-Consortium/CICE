@@ -17,6 +17,7 @@ ice_data_dist = 'box2001'
 histfreq_unit  = 'd','x','x','x','x'
 histfreq_n     = 1,1,1,1,1
 f_aice	       = 'd'
+f_aicenrestore = 'd'
 tr_iage      = .true.
 tr_FY        = .true.
 tr_lvl       = .true.
