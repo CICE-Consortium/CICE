@@ -1345,7 +1345,7 @@
          enddo
       enddo
       call ice_HaloUpdate     (dxU,              halo_info, &
-                               field_loc_center, field_type_scalar)
+                               field_loc_NEcorner, field_type_scalar)
       call ice_HaloExtrapolate(dxU, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call ice_HaloUpdate     (dxT,              halo_info, &
@@ -1353,7 +1353,7 @@
       call ice_HaloExtrapolate(dxT, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call ice_HaloUpdate     (dxE,              halo_info, &
-                               field_loc_center, field_type_scalar)
+                               field_loc_Eface, field_type_scalar)
       call ice_HaloExtrapolate(dxE, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
 
@@ -1383,7 +1383,7 @@
          enddo
       enddo
       call ice_HaloUpdate     (dyU,              halo_info, &
-                               field_loc_center, field_type_scalar)
+                               field_loc_NEcorner, field_type_scalar)
       call ice_HaloExtrapolate(dyU, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call ice_HaloUpdate     (dyT,              halo_info, &
@@ -1391,7 +1391,7 @@
       call ice_HaloExtrapolate(dyT, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call ice_HaloUpdate     (dyN,              halo_info, &
-                               field_loc_center, field_type_scalar)
+                               field_loc_Nface, field_type_scalar)
       call ice_HaloExtrapolate(dyN, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
 
@@ -2120,7 +2120,7 @@
       endif
       dxN(:,:,:) = HTN(:,:,:)
       call scatter_global(dxE, G_dxE, master_task, distrb_info, &
-                           field_loc_center, field_type_scalar)
+                           field_loc_Eface, field_type_scalar)
       call ice_HaloExtrapolate(dxE, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call scatter_global(dxU, G_dxU, master_task, distrb_info, &
@@ -2217,7 +2217,7 @@
       call ice_HaloExtrapolate(dyN, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       call scatter_global(HTE, G_dyE, master_task, distrb_info, &
-            field_loc_center, field_type_scalar)
+            field_loc_Eface, field_type_scalar)
       call ice_HaloExtrapolate(HTE, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
       if (save_ghte_ghtn) then
@@ -3171,7 +3171,7 @@
          enddo
       endif
       call scatter_global(dxE, work_g2, master_task, distrb_info, &
-                          field_loc_center, field_type_scalar)
+                          field_loc_Eface, field_type_scalar)
       call ice_HaloExtrapolate(dxE, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
 
@@ -3282,7 +3282,7 @@
          endif
       endif
       call scatter_global(dyN, work_g2, master_task, distrb_info, &
-                          field_loc_center, field_type_scalar)
+                          field_loc_Nface, field_type_scalar)
       call ice_HaloExtrapolate(dyN, distrb_info, &
                                ew_boundary_type, ns_boundary_type)
 
