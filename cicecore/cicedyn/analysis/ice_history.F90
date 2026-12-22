@@ -2660,12 +2660,10 @@
              call accum_hist_field(n_uvel,   iblk, uvel(:,:,iblk), a2D)
          if (f_vvel   (1:1) /= 'x') &
              call accum_hist_field(n_vvel,   iblk, vvel(:,:,iblk), a2D)
-         if (f_uvelrestore(1:1) /= 'x') then
+         if (f_uvelrestore(1:1) /= 'x') &
              call accum_hist_field(n_uvelrestore,   iblk, uveldrestore(:,:,iblk), a2D)
-         endif
-         if (f_vvelrestore(1:1) /= 'x') then
+         if (f_vvelrestore(1:1) /= 'x') &
              call accum_hist_field(n_vvelrestore,   iblk, vveldrestore(:,:,iblk), a2D)
-         endif
          if (f_icespd   (1:1) /= 'x') &
              call accum_hist_field(n_icespd,   iblk, sqrt( &
                                   (uvel(:,:,iblk)*uvel(:,:,iblk)) + &
