@@ -183,7 +183,7 @@
 
       subroutine compute_diagnc
 
-      use ice_calendar, only: timesecs, dt
+      use ice_calendar, only: dt
       use ice_domain_size, only: n_iso, n_aero
       use ice_domain_size, only: max_blocks
 
