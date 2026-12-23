@@ -49,10 +49,12 @@
       public :: calendar_time2date   ! convert time to date relative to init date
       public :: calendar_sec2hms     ! convert seconds to hour, minute, seconds
       public :: compute_calendar_data ! compute info about calendar for a given year
+      public :: lower_case           ! lower case copy of a frequency unit string
 
       ! private functions
       private :: set_calendar          ! sets model calendar type (noleap, etc)
-      private :: compute_relative_elapsed ! compute relative elapsed years, months, days, hours
+      private :: compute_relative_elapsed ! compute relative elapsed years, months, days, hours, seconds
+      private :: freq_now              ! whether output at a frequency is due now
 
       ! PUBLIC
 
@@ -98,11 +100,11 @@
          idate0   , & ! initial date (yyyymmdd), associated with year_init, month_init, day_init
          dayyr    , & ! number of days in the current year
          npt      , & ! total number of time steps (dt)
-         npt0     , & ! original npt value in npt0_unit
+         runlen_n , & ! run length in runlen_unit
          ndtd = 1 , & ! number of dynamics subcycles: dt_dyn=dt/ndtd
          stop_now     , & ! if 1, end program execution
          write_restart, & ! if 1, write restart now
-         diagfreq     , & ! diagnostic output frequency (10 = once per 10 dt)
+         diagfreq_n   , & ! diagnostic output frequency (10 = once per 10 diagfreq_unit)
          nstreams     , & ! number of history output streams
          dumpfreq_n(max_nstrm), & ! restart output frequency (10 = once per 10 d,m,y)
          histfreq_n(max_nstrm)    ! history output frequency
@@ -116,6 +118,9 @@
       real (kind=dbl_kind), public :: &
          dt             , & ! thermodynamics timestep (s)
          dt_dyn         , & ! dynamics/transport/ridging timestep (s)
+         dt_wavefracture = -1.0_dbl_kind, & ! time interval between wave fracture computations of
+                            ! the floe size distribution (s). -1: every timestep, i.e. dt,
+                            ! 0: at the wave forcing record times
          timesecs       , & ! total elapsed time (s)
          yday           , & ! day of the year
          nextsw_cday        ! julian day of next shortwave calculation
@@ -126,13 +131,22 @@
          write_histrest , & ! write history restarts if needed
          dump_last      , & ! write restart file on last time step
          force_restart_now, & ! force a restart now
+         write_diag     , & ! write diagnostics now
+         write_diagnc , & ! write netcdf diagnostics now
          write_history(max_nstrm) ! write history now
 
+      character (len=1), public :: &
+         diagfreq_unit = '1'  , & ! diagnostic output frequency unit, 'y','m','d','n','h','s','1'
+         diagncfreq_unit = 'x'        ! netcdf diagnostics frequency unit, 'y','m','d','n','h','s','1','x' off
+
+      integer (kind=int_kind), public :: &
+         diagncfreq_n = 1             ! netcdf diagnostics frequency (10 = once per 10 diagncfreq_unit)
+
       character (len=2), public :: &
-         npt_unit,            & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
-         npt0_unit,           & ! original run length unit, 'y', 'm', 'd', 'h', 's', '1'
-         histfreq(max_nstrm), & ! history output frequency, 'y','m','d','h','1','x'
-         dumpfreq(max_nstrm)    ! restart frequency, 'y','m','d', h', '1', 'x' followed by optional 1
+         runlen_unit = '1',        & ! run length unit, 'y', 'm', 'd', 'h', 's', '1'
+         histfreq_unit(max_nstrm), & ! history output unit, 'y','m','d','h','s','n','1','x'
+                                     ! ('g' is set internally for the grid file)
+         dumpfreq_unit(max_nstrm)    ! restart unit, 'y','m','d','h','s','n','1','x', optionally followed by 1
 
       character (len=char_len), public :: &
          dumpfreq_base(max_nstrm), & ! restart frequency basetime ('zero', 'init')
@@ -147,6 +161,9 @@
 
       integer (kind=int_kind) :: &
          hour         ! hour of the day
+
+      logical (kind=log_kind) :: &
+         timesteps_calculated = .false. ! npt has been set from runlen_n and runlen_unit
 
       integer (kind=int_kind), parameter :: &
          myear_max = 200000           ! maximum year, limited by integer overflow in elapsed_hours
@@ -250,8 +267,7 @@
 
 !=======================================================================
 ! Initialize timestep counter
-! This converts npt_unit and npt to a number of timesteps stored in npt
-! npt0 and npt0_unit remember the original values
+! This converts runlen_n and runlen_unit to a number of timesteps stored in npt
 ! It is safe to call this more than once, but it should be called only after
 ! the initial model run date is known (from namelist or restart) and before
 ! the first timestep
@@ -272,39 +288,36 @@
       monthe = mmonth
       daye = mday
       sece = msec
-      npt0 = npt
-      npt0_unit = npt_unit
-
-      if (npt_unit == 'y') then
-         call update_date(yeare,monthe,daye,sece,dyear=npt)
+      if (runlen_unit == 'y') then
+         call update_date(yeare,monthe,daye,sece,dyear=runlen_n)
          call calendar_date2time(yeare,monthe,daye,sece,dtimesecs,myear,mmonth,mday,msec)
-      elseif (npt_unit == 'm') then
-         call update_date(yeare,monthe,daye,sece,dmon=npt)
+      elseif (runlen_unit == 'm') then
+         call update_date(yeare,monthe,daye,sece,dmon=runlen_n)
          call calendar_date2time(yeare,monthe,daye,sece,dtimesecs,myear,mmonth,mday,msec)
-      elseif (npt_unit == 'd') then
-         dtimesecs = real(npt,kind=dbl_kind)*secday
-         call update_date(yeare,monthe,daye,sece,dday=npt)
-      elseif (npt_unit == 'h') then
-         dtimesecs = real(npt,kind=dbl_kind)*secday/real(hours_per_day,kind=dbl_kind)
+      elseif (runlen_unit == 'd') then
+         dtimesecs = real(runlen_n,kind=dbl_kind)*secday
+         call update_date(yeare,monthe,daye,sece,dday=runlen_n)
+      elseif (runlen_unit == 'h') then
+         dtimesecs = real(runlen_n,kind=dbl_kind)*secday/real(hours_per_day,kind=dbl_kind)
          call update_date(yeare,monthe,daye,sece,dsec=nint(dtimesecs))
-      elseif (npt_unit == 's') then
-         call update_date(yeare,monthe,daye,sece,dsec=npt)
-         dtimesecs = real(npt,kind=dbl_kind)
-      elseif (npt_unit == '1') then
-         dtimesecs = dt*real(npt,kind=dbl_kind)
+      elseif (runlen_unit == 's') then
+         call update_date(yeare,monthe,daye,sece,dsec=runlen_n)
+         dtimesecs = real(runlen_n,kind=dbl_kind)
+      elseif (runlen_unit == '1') then
+         dtimesecs = dt*real(runlen_n,kind=dbl_kind)
          call update_date(yeare,monthe,daye,sece,dsec=nint(dtimesecs))
       else
-         write(nu_diag,*) trim(subname),' ERROR invalid npt_unit = ',trim(npt_unit)
-         call abort_ice(subname//'ERROR: invalid npt_unit')
+         write(nu_diag,*) trim(subname),' ERROR invalid runlen_unit = ',trim(runlen_unit)
+         call abort_ice(subname//'ERROR: invalid runlen_unit')
       endif
 
       npt = nint(dtimesecs/dt)
-      npt_unit = '1'
+      timesteps_calculated = .true.
 
       if (my_task == master_task) then
          write(nu_diag,*) ' '
-         write(nu_diag,'(1x,2a,i9,a,f13.2)') subname,' modified npt from ',npt0,' '//trim(npt0_unit)//' with dt= ',dt
-         write(nu_diag,'(1x,2a,i9,a,f13.2)') subname,'                to ',npt ,' '//trim(npt_unit )//' with dt= ',dt
+         write(nu_diag,'(1x,2a,i9,a,f13.2)') subname,' run length ',runlen_n,' '//trim(runlen_unit)//' with dt= ',dt
+         write(nu_diag,'(1x,2a,i9,a,f13.2)') subname,'         is ',npt ,' timesteps with dt= ',dt
          write(nu_diag,'(1x,2a,i6.4,a,i2.2,a,i2.2,a,i5.5)') subname,' start time is',myear,'-',mmonth,'-',mday,':',msec
          write(nu_diag,'(1x,2a,i6.4,a,i2.2,a,i2.2,a,i5.5)') subname,'   end time is',yeare,'-',monthe,'-',daye,':',sece
          write(nu_diag,*) ' '
@@ -329,10 +342,13 @@
          idt       ! integer dt
       character(len=*),parameter :: subname='(advance_timestep)'
 
-      if (trim(npt_unit) /= '1') then
-         write(nu_diag,*) trim(subname),' ERROR npt_unit should be converted to timesteps by now ',trim(npt_unit)
-         write(nu_diag,*) trim(subname),' ERROR you may need to call calc_timesteps to convert from other units'
-         call abort_ice(subname//'ERROR: npt_unit incorrect')
+      ! some drivers use npt = runlen_n and ignore runlen_unit (as they don't call
+      ! calc_timesteps).  Guard against misconfiguration where a user thinks they are
+      ! using runlen_unit but the driver is ignoring it.
+      if (trim(runlen_unit) /= '1' .and. .not. timesteps_calculated) then
+         write(nu_diag,*) trim(subname),' ERROR runlen_unit = ',trim(runlen_unit)
+         write(nu_diag,*) trim(subname),' ERROR runlen_unit must be 1 unless the driver calls calc_timesteps'
+         call abort_ice(subname//'ERROR: runlen_unit must be 1 without calc_timesteps')
       endif
 
       istep = istep + 1
@@ -382,6 +398,8 @@
          elapsed_months             , & ! relative elapsed months
          elapsed_days               , & ! relative elapsed days
          elapsed_hours                  ! relative elapsed hours
+      integer (kind=int8_kind) :: &
+         elapsed_seconds                ! relative elapsed seconds
       character(len=*),parameter :: subname='(calendar)'
 
       yearp=myear
@@ -394,6 +412,8 @@
       new_hour=.false.
       write_history(:)=.false.
       write_restart=0
+      write_diag=.false.
+      write_diagnc=.false.
 
       call update_date(myear,mmonth,mday,msec)
       call set_calendar(myear)
@@ -426,84 +446,46 @@
 
       do ns = 1, nstreams
 
-         call compute_relative_elapsed(histfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours)
+         call compute_relative_elapsed(histfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
+                                       elapsed_seconds)
 
-         select case (histfreq(ns))
-         case ("y", "Y")
-            if (new_year  .and. histfreq_n(ns)/=0) then
-               if (mod(elapsed_years, histfreq_n(ns))==0) &
-                   write_history(ns) = .true.
-            endif
-         case ("m", "M")
-            if (new_month .and. histfreq_n(ns)/=0) then
-               if (mod(elapsed_months,histfreq_n(ns))==0) &
-                   write_history(ns) = .true.
-            endif
-         case ("d", "D")
-            if (new_day  .and. histfreq_n(ns)/=0) then
-               if (mod(elapsed_days,histfreq_n(ns))==0) &
-                   write_history(ns) = .true.
-            endif
-         case ("n", "N")
-            if (new_day  .and. histfreq_n(ns)/=0) then
-               if (mday == histfreq_n(ns)) &
-                   write_history(ns) = .true.
-            endif
-         case ("h", "H")
-            if (new_hour  .and. histfreq_n(ns)/=0) then
-               if (mod(elapsed_hours,histfreq_n(ns))==0) &
-                   write_history(ns) = .true.
-            endif
-         case ("1")
-            if (histfreq_n(ns)/=0) then
-               if (mod(istep1, histfreq_n(ns))==0) &
-                  write_history(ns)=.true.
-            endif
+         select case (histfreq_unit(ns))
          case ("g")
             ! grid file
             write_history(ns)=.true.
+         case default
+            write_history(ns) = freq_now(histfreq_unit(ns), histfreq_n(ns), istep1, &
+                elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
          end select
 
       enddo
 
-      ! Restart writing flag, set dumpfreq to 'x" if stream is written once
+      ! Restart writing flag, set dumpfreq_unit to 'x" if stream is written once
 
       do ns = 1, max_nstrm
 
-         call compute_relative_elapsed(dumpfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours)
+         call compute_relative_elapsed(dumpfreq_base(ns), elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
+                                       elapsed_seconds)
 
-         select case (dumpfreq(ns)(1:1))
-         case ("y", "Y")
-            if (new_year  .and. mod(elapsed_years, dumpfreq_n(ns))==0) then
-               write_restart = 1
-               if (dumpfreq(ns)(2:2) == '1') dumpfreq(ns) = 'x'
-            endif
-         case ("m", "M")
-            if (new_month .and. mod(elapsed_months,dumpfreq_n(ns))==0) then
-               write_restart = 1
-               if (dumpfreq(ns)(2:2) == '1') dumpfreq(ns) = 'x'
-            endif
-         case ("d", "D")
-            if (new_day   .and. mod(elapsed_days,  dumpfreq_n(ns))==0) then
-               write_restart = 1
-               if (dumpfreq(ns)(2:2) == '1') dumpfreq(ns) = 'x'
-            endif
-         case ("h", "H")
-            if (new_hour  .and. mod(elapsed_hours, dumpfreq_n(ns))==0) then
-               write_restart = 1
-               if (dumpfreq(ns)(2:2) == '1') dumpfreq(ns) = 'x'
-            endif
-         case ("1")
-            if (mod(istep1, dumpfreq_n(ns))==0) then
-               write_restart = 1
-               if (dumpfreq(ns)(2:2) == '1') dumpfreq(ns) = 'x'
-            endif
-         end select
+         if (freq_now(dumpfreq_unit(ns)(1:1), dumpfreq_n(ns), istep1, &
+             elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)) then
+            write_restart = 1
+            if (dumpfreq_unit(ns)(2:2) == '1') dumpfreq_unit(ns) = 'x'
+         endif
       enddo
 
       if (force_restart_now) write_restart = 1
 
-      if (my_task == master_task .and. mod(istep1,diagfreq) == 0 &
+      ! Diagnostics writing flags, always aligned with the calendar
+
+      call compute_relative_elapsed('zero', elapsed_years, elapsed_months, elapsed_days, elapsed_hours, &
+                                    elapsed_seconds)
+      write_diag = freq_now(diagfreq_unit, diagfreq_n, istep, &
+                            elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
+      write_diagnc = freq_now(diagncfreq_unit, diagncfreq_n, istep, &
+                            elapsed_years, elapsed_months, elapsed_days, elapsed_hours, elapsed_seconds)
+
+      if (my_task == master_task .and. write_diag &
                                  .and. stop_now /= 1) then
         write(nu_diag,*) ' '
         write(nu_diag,'(a7,i10,4x,a6,i10,4x,a4,i10)') &
@@ -511,6 +493,50 @@
       endif
 
       end subroutine calendar
+
+!=======================================================================
+! Whether output with frequency unit and count is due at this timestep,
+! given the relative elapsed time since the frequency base.
+! unit is 'y','m','d','n' (day n of each month),'h','s','1' (timesteps),
+! anything else ('x') is never.
+! Units are lower case, converted when the namelist is read.
+
+      logical function freq_now(unit, n, step, ey, em, ed, eh, es)
+
+      character(len=*), intent(in) :: &
+         unit                      ! frequency unit
+
+      integer(kind=int_kind), intent(in) :: &
+         n                     , & ! frequency count, 0 is never
+         step                  , & ! timestep count for unit '1'
+         ey, em, ed, eh            ! relative elapsed year, month, day, hour
+
+      integer(kind=int8_kind), intent(in) :: &
+         es                        ! relative elapsed seconds
+
+      freq_now = .false.
+      if (n == 0) return
+
+      select case (unit)
+      case ("y")
+         if (new_year  .and. mod(ey, n)==0) freq_now = .true.
+      case ("m")
+         if (new_month .and. mod(em, n)==0) freq_now = .true.
+      case ("d")
+         if (new_day   .and. mod(ed, n)==0) freq_now = .true.
+      case ("n")
+         ! day n of each month
+         if (new_day   .and. mday == n) freq_now = .true.
+      case ("h")
+         if (new_hour  .and. mod(eh, n)==0) freq_now = .true.
+      case ("s")
+         ! true when a multiple of n seconds falls in this timestep
+         if (istep > 0 .and. mod(es, int(n,int8_kind)) < nint(dt,int8_kind)) freq_now = .true.
+      case ("1")
+         if (mod(step, n)==0) freq_now = .true.
+      end select
+
+      end function freq_now
 
 !=======================================================================
 ! Set the model calendar data for year
@@ -1022,11 +1048,13 @@
 !=======================================================================
 ! Compute relative elapsed years, months, days, hours from base time
 
-      subroutine compute_relative_elapsed(base, ey, em, ed, eh)
+      subroutine compute_relative_elapsed(base, ey, em, ed, eh, es)
 
       character(len=*), intent(in) :: base
       integer(kind=int_kind), intent(out) :: &
         ey, em, ed, eh            ! relative elapsed year, month, day, hour
+      integer(kind=int8_kind), intent(out) :: &
+        es                        ! relative elapsed seconds
 
       character(len=*),parameter :: subname='(compute_relative_elapsed)'
 
@@ -1035,11 +1063,13 @@
          em = ey * months_per_year + mmonth - 1
          ed = compute_days_between(0,1,1,myear,mmonth,mday)
          eh = ed * hours_per_day + hour
+         es = int(ed,int8_kind) * int(seconds_per_day,int8_kind) + int(msec,int8_kind)
       elseif (base == 'init') then
          ey = myear - year_init
          em = ey * months_per_year + (mmonth - month_init)
          ed = compute_days_between(year_init,month_init,day_init,myear,mmonth,mday)
          eh = ed * hours_per_day + hour
+         es = int(ed,int8_kind) * int(seconds_per_day,int8_kind) + int(msec - sec_init,int8_kind)
       else
          write(nu_diag,*) trim(subname),' ERROR base not recognized, ',trim(base)
          call abort_ice(subname//'ERROR: base value invalid')
@@ -1053,6 +1083,26 @@
 !      endif
 
        end subroutine compute_relative_elapsed
+
+!=======================================================================
+! Lower case copy of a string, used for the frequency unit namelist
+! settings and history field flags, which accept upper and lower case
+
+      elemental function lower_case(str)
+
+      character(len=*), intent(in) :: str
+      character(len=len(str)) :: lower_case
+
+      integer(kind=int_kind) :: n, ic
+
+      lower_case = str
+      do n = 1, len(str)
+         ic = iachar(str(n:n))
+         if (ic >= iachar('A') .and. ic <= iachar('Z')) &
+            lower_case(n:n) = achar(ic + iachar('a') - iachar('A'))
+      enddo
+
+      end function lower_case
 
 !=======================================================================
 

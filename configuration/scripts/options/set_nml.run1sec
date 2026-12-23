@@ -1,0 +1,9 @@
+dt             = 1.0
+runlen_unit    = 's'
+runlen_n       = 1
+dumpfreq_unit  = 's'
+dumpfreq_n     = 1
+histfreq_unit  = 's','x','x','x','x'
+histfreq_n     = 1,1,1,1,1
+f_aice         = 's'
+f_hi           = 's'
