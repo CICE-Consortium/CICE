@@ -1,0 +1,4 @@
+diagfreq_n     = 1
+diagfreq_unit  = 'd'
+diagncfreq_unit = 'd'
+diagncfreq_n    = 1

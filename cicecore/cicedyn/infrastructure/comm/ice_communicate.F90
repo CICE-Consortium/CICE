@@ -37,7 +37,8 @@
 #ifndef NO_MPI
    integer (int_kind), parameter, public :: &
       mpitagHalo            = 1,    &! MPI tags for various
-      mpitag_gs             = 1000   ! communication patterns
+      mpitag_gs             = 1000, &! communication patterns
+      mpitag_master         = 2000   ! send_to_master
 #endif
 
    logical (log_kind), public :: &
