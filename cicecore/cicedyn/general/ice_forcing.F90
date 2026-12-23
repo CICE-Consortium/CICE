@@ -5607,7 +5607,7 @@
       subroutine wave_spec_files
 
       use ice_broadcast, only: broadcast_array, broadcast_scalar
-      use ice_calendar, only: dt_wavefracture
+      use ice_calendar, only: ndt_wavefracture
 
       ! local variables
 
@@ -5715,18 +5715,18 @@
          write (nu_diag,*) 'Total wave timesteps   = ',Njday_wave
       endif                     ! master_task
 
-      ! Wave fracture at the record times (dt_wavefracture = 0) needs an
+      ! Wave fracture at the record times (ndt_wavefracture = 0) needs an
       ! increasing time axis with at least 2 records
-      if (dt_wavefracture == c0) then
+      if (ndt_wavefracture == 0) then
          if (Njday_wave < 2) then
-            call abort_ice (subname//'ERROR: dt_wavefracture = 0 needs at least 2 time records in '// &
+            call abort_ice (subname//'ERROR: ndt_wavefracture = 0 needs at least 2 time records in '// &
                trim(wave_spec_file), file=__FILE__, line=__LINE__)
          endif
          do n = 2, Njday_wave
             if (jday_wave(n) <= jday_wave(n-1)) then
                if (my_task == master_task) write (nu_diag,*) subname, &
                   ' ERROR: wave time axis not increasing: ',jday_wave(n-1),jday_wave(n)
-               call abort_ice (subname//'ERROR: dt_wavefracture = 0 needs an increasing wave time axis', &
+               call abort_ice (subname//'ERROR: ndt_wavefracture = 0 needs an increasing wave time axis', &
                   file=__FILE__, line=__LINE__)
             endif
          enddo
@@ -5826,7 +5826,7 @@
       endif
 
       !-----------------------------------------------------------------
-      ! dt_wavefracture = 0: fracture on the timestep reaching a record, over
+      ! ndt_wavefracture = 0: fracture on the timestep reaching a record, over
       ! the time since the previous record. Can not use recnum, as that misses
       ! records if they are not on a CICE timestep (within ttol).
       !-----------------------------------------------------------------
