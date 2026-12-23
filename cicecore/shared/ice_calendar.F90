@@ -102,6 +102,9 @@
          npt      , & ! total number of time steps (dt)
          runlen_n , & ! run length in runlen_unit
          ndtd = 1 , & ! number of dynamics subcycles: dt_dyn=dt/ndtd
+         ndt_wavefracture = 1 , & ! number of timesteps between wave fracture computations of
+                                  ! the floe size distribution. 1: every timestep.
+                                  ! 0: at the wave forcing record times
          stop_now     , & ! if 1, end program execution
          write_restart, & ! if 1, write restart now
          diagfreq_n   , & ! diagnostic output frequency (10 = once per 10 diagfreq_unit)
@@ -118,9 +121,6 @@
       real (kind=dbl_kind), public :: &
          dt             , & ! thermodynamics timestep (s)
          dt_dyn         , & ! dynamics/transport/ridging timestep (s)
-         dt_wavefracture = -1.0_dbl_kind, & ! time interval between wave fracture computations of
-                            ! the floe size distribution (s). -1: every timestep, i.e. dt,
-                            ! 0: at the wave forcing record times
          timesecs       , & ! total elapsed time (s)
          yday           , & ! day of the year
          nextsw_cday        ! julian day of next shortwave calculation
