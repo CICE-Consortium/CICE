@@ -81,6 +81,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: 'recursive'
+          fetch-depth: 0
       - name: create directories
         shell: /bin/bash {0}
         run: |
@@ -156,6 +157,15 @@ jobs:
           ./cice.setup -m conda -e ${{ matrix.envdef }} -c case1${{ matrix.testid }} --pes 2x2 -s diag1
           cd case1${{ matrix.testid }}
           ./cice.build
+      - name: check for new compiler warnings
+        if: github.event_name == 'pull_request'
+        shell: /bin/bash {0}
+        run: |
+          cd $HOME/cice
+          git fetch origin "${GITHUB_BASE_REF}"
+          python3 .github/scripts/check_build_compile_warnings.py \
+            "$HOME/cice/case1${{ matrix.testid }}" \
+            --pattern "cice.bldlog"
       - name: download input data
         shell: /bin/csh -e {0}
         run: |
