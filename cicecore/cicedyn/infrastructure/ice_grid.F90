@@ -1702,7 +1702,6 @@
 
       integer (kind=int_kind) :: &
          fid_grid, &            ! file id for netCDF grid file
-         varid, &               ! netcdf varid
          ierr
 
       logical (kind=log_kind) :: diag
@@ -2050,7 +2049,7 @@
 
       integer (kind=int_kind) :: &
          i, j , &
-         im1, im2, jm1, jm2, im3, jm3 , &  ! i & j for mom supergrid
+         im1, im2, jm1, jm2, im3, &  ! i & j for mom supergrid
          ierr
 
       character(len=*), parameter :: subname = '(mom_dx)'
@@ -5549,8 +5548,7 @@
          vbounds
 
       integer (kind=int_kind) :: &
-         iblk,i,j,ilo,ihi,jlo,jhi, &      ! index counters
-         ierr
+         iblk,i,j,ilo,ihi,jlo,jhi      ! index counters
 
       type (block) :: &
          this_block           ! block information for current block

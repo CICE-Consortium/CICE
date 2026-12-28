@@ -2460,33 +2460,44 @@
       timecal = lower_case(timecal)
 
       do i = 1,len_trim(ldate)
-         if (ldate(i:i) == "-" .or. ldate(i:i) == ":") then
+         if (ldate(i:i) == "-" .or. ldate(i:i) == ":" .or. ldate(i:i) == 'T') then
             ldate(i:i) = " "
          endif
       enddo
 
+      ! Try  y-m-d h:m:s then y-m-d
       read(ldate,*,iostat=ios) yy0,mm0,dd0,hh0,mn0,ss0
       if (ios /= 0) then
-         call abort_ice(subname//' ERROR: failed to parse date string: '//trim(ldate), &
-                        file=__FILE__, line=__LINE__)
+         hh0 = 0
+         mn0 = 0
+         ss0 = 0
+         read(ldate,*,iostat=ios) yy0,mm0,dd0
+         if (ios /= 0) then
+            call abort_ice(subname//' ERROR: failed to parse date string: '//trim(ldate), &
+                           file=__FILE__, line=__LINE__)
+         endif
       endif
       ss0 = hh0*3600 + mn0*60 + ss0
 
+      ! round date change to nearest second
       select case (trim(lunit))
-         case ("seconds", "second", "sec", "s")
-            ss0 = ss0 + timevalu
-         case ("minutes", "minute", "min")
-            ss0 = ss0 + timevalu*60
-         case ("hours", "hour", "hr", "h")
-            ss0 = ss0 + timevalu*3600
+         case ("seconds", "second", "secs", "sec", "s")
+            ss0 = ss0 + nint(timevalu)
+         case ("minutes", "minute", "mins", "min")
+            ss0 = ss0 + nint(timevalu*60._dbl_kind)
+         case ("hours", "hour", "hrs", "hr", "h")
+            ss0 = ss0 + nint(timevalu*3600._dbl_kind)
          case ("days", "day", "d")
-            dd0 = dd0 + timevalu
-         case ("months", "month", "m")
-            mm0 = mm0 + timevalu
-         case ("years", "year", "y")
-            yy0 = yy0 + timevalu
+            ss0 = ss0 + nint(timevalu*86400._dbl_kind)
+! Do not allow months or years because of UDUNITS definition
+! TBD: Could allow months or years if we know the values are integers
+! but that would not follow CF standards.
+!         case ("months", "month", "m")
+!            mm0 = mm0 + timevalu
+!         case ("years", "year", "y")
+!            yy0 = yy0 + timevalu
          case default
-            call abort_ice(subname//' ERROR: invalue lunit '//trim(lunit), &
+            call abort_ice(subname//' ERROR: invalue lunit '//trim(lunit)//' use days, hrs, mins, secs', &
                            file=__FILE__, line=__LINE__)
       end select
 
@@ -3101,8 +3112,7 @@
 !=======================================================================
 ! Sets data arrays for outside bcs and internal restoring and setboundary
 
-   subroutine ice_restoring_tocategory(x_option, &
-           mask_x, &
+   subroutine ice_restoring_tocategory(x_option, mask_x, &
            do_aice_x, do_vice_x, do_vsno_x, do_hice_x, do_hsno_x, &
            aice_x,  vice_x,  vsno_x,  hice_x, hsno_x, &
            aicen_x, vicen_x, vsnon_x)
@@ -3143,6 +3153,10 @@
          vsno_m                ! model vsno
 
       character(len=*), parameter :: subname = '(ice_restoring_tocategory)'
+
+      if (debug_restore .and. my_task == master_task) then
+         write (nu_diag,'(a,5l3)') subname//' '//trim(x_option),do_aice_x,do_vice_x,do_vsno_x,do_hice_x,do_hsno_x
+      endif
 
       if (do_aice_x) then
          aicen_x(:,:,:,:) = c0
