@@ -34,10 +34,17 @@ foreach file (${ICE_RUNDIR}/restart/*${end_date}*)
   mv $file ${ICE_RUNDIR}/restart/base_$surname
 end
 
-# Prepend 'base_' to all history files to save for comparison
+# Prepend 'base_' to all history files to save for comparison.
+
 foreach file (${ICE_RUNDIR}/history/*)
   set surname = `echo $file | awk -F'/' '{print $NF}'`
-  mv $file ${ICE_RUNDIR}/history/base_$surname
+  if ($surname =~ iceh_diag_*) then
+    # The netcdf diagnostics file is extended across runs, so is copied to base_
+    # so that the restart run overwrites the records in the original
+    cp -p $file ${ICE_RUNDIR}/history/base_$surname
+  else
+    mv $file ${ICE_RUNDIR}/history/base_$surname
+  endif
 end
 
 #-----------------------------------------------------------
@@ -80,7 +87,7 @@ else
   if (${bfbstatus} != 0) set restbfb = "FAIL"
 
   set icehrbfb = "NONE"
-  if (${ICE_TESTNAME} =~ *histall10d* && ${ICE_IOTYPE} !~ *binary* ) then
+  if ((${ICE_TESTNAME} =~ *histall10d* || ${ICE_TESTNAME} =~ *diagncr*) && ${ICE_IOTYPE} !~ *binary* ) then
     echo "${restbfb} ${ICE_TESTNAME} restart " >> ${ICE_CASEDIR}/test_output
     foreach file1 (${ICE_RUNDIR}/restart/base_iceh* ${ICE_RUNDIR}/history/base_iceh*)
       set file2  = `echo $file1 | sed -e 's|base_iceh|iceh|g'`

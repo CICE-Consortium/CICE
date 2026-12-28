@@ -435,7 +435,7 @@ contains
     use ice_grid      , only : makemask
     use ice_boundary  , only : ice_HaloUpdate
     use ice_domain    , only : blocks_ice, nblocks, halo_info, distrb_info
-    use ice_constants , only : c0, c1, p25
+    use ice_constants , only : c0, c1, p25, c180
     use ice_constants , only : field_loc_center, field_type_scalar
     use ice_scam      , only : scmlat, scmlon, scol_area, scol_mask, scol_frac, scol_nj, single_column
 
@@ -466,8 +466,8 @@ contains
           write(nu_diag,'(a,f10.5)')' single column mode lon/lat does contain ocn with ocn fraction ',scol_frac
        end if
 
-       TLON  = scmlon
-       TLAT  = scmlat
+       TLON  = scmlon*pi/c180
+       TLAT  = scmlat*pi/c180
        tarea = scol_area
        hm    = scol_mask
        ULAT  = TLAT + pi/scol_nj
