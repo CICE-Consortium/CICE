@@ -3180,9 +3180,10 @@
             call accum_hist_field(n_sidmassgrowthsi, iblk, worka, a2D)
          endif
 
-         if (f_sisndmasssi     (1:1) /= 'x') &
+         if (f_sisndmasssi    (1:1) /= 'x') then
             worka(ilo:ihi,jlo:jhi) = -snoice(ilo:ihi,jlo:jhi,iblk)*rhos/dt
-            call accum_hist_field(n_sisndmasssi    , iblk, worka                           , a2D)
+            call accum_hist_field(n_sisndmasssi, iblk, worka, a2D)
+         endif
 
          if (f_sidmassevapsubl(1:1) /= 'x') then
             worka(ilo:ihi,jlo:jhi) = -evapi(ilo:ihi,jlo:jhi,iblk)
@@ -3212,9 +3213,10 @@
          if (f_sisndmasssnf    (1:1) /= 'x') &
             call accum_hist_field(n_sisndmasssnf  , iblk, fsnow(:,:,iblk)                  , a2D)
 
-         if (f_sisndmassmelt   (1:1) /= 'x') &
+         if (f_sisndmassmelt  (1:1) /= 'x') then
             worka(ilo:ihi,jlo:jhi) = -melts(ilo:ihi,jlo:jhi,iblk)*rhos/dt
-            call accum_hist_field(n_sisndmassmelt , iblk, worka                            , a2D)
+            call accum_hist_field(n_sisndmassmelt, iblk, worka, a2D)
+         endif
 
          if (f_sisndmassdyn    (1:1) /= 'x') &
             call accum_hist_field(n_sisndmassdyn  , iblk, dvsdtd(:,:,iblk), rhos           , a2D)
