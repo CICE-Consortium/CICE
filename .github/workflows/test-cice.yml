@@ -22,6 +22,11 @@ env:
 permissions:
   contents: read
 
+# Kill active workflow on a new push for PRs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/ghactions') }}
+
 defaults:
   run:
     shell: /bin/csh -e {0}
