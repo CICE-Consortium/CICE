@@ -63,5 +63,4 @@ jobs:
           python3 .github/scripts/check_build_compile_warnings.py \
             "$HOME/cice/case_warn" \
             --base "${GITHUB_BASE_REF}" \
-            --pattern "cice.bldlog" \
-            --github
+            --pattern "cice.bldlog"
