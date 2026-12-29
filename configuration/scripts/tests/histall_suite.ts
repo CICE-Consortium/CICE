@@ -16,5 +16,5 @@ restart        gx3      8x2        diag1,histall,bgcz,icdefault
 restart        gx3      8x2        diag1,histall,cesm3
 smoke          gx1     32x1        diag1,run2day,histall
 smoke          tx1m    20x2        diag1,run2day,histall,icdefault
-smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,histdump
-smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,histdump,histdumptopo
+smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,alltracers
+smoke          gx1      8x1        diag1,run2day,histall,bgcz,isotope,alltracers,pondtopo
