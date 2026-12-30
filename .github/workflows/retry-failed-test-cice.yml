@@ -51,7 +51,7 @@ jobs:
 
           echo "Found ${TOTAL} CICE matrix jobs:"
           echo "$MATRIX" | jq -r \
-            '.[] | "\(.name): \(.conclusion) (started: \(.started_at))"'
+            '.[] | "\(.name): \(.conclusion) | runner_id: \(.runner_id) | steps: \(.steps | length)"'
 
           if [ "$TOTAL" -ne "$EXPECTED_JOBS" ]; then
             echo "Expected ${EXPECTED_JOBS} matrix jobs, found ${TOTAL}."
@@ -68,7 +68,7 @@ jobs:
           # Failed jobs that actually started executing
           STARTED_FAILED=$(echo "$MATRIX" | jq \
             '[.[] |
-              select(.conclusion != "success" and .started_at != null)
+              select(.conclusion != "success" and ((.runner_id // 0) != 0 or ((.steps // []) | length) > 0))
             ] | length')
 
           echo "Matrix jobs: ${TOTAL}"
@@ -93,5 +93,5 @@ jobs:
             echo "Waiting ${DELAY} seconds before retry..."
             sleep "$DELAY"
 
-            gh run rerun "$RUN_ID" --failed
+            gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
           fi

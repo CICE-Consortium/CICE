@@ -89,7 +89,8 @@ jobs:
       - name: create directories
         shell: /bin/bash {0}
         run: |
-          ln -s "${GITHUB_WORKSPACE}/../CICE" "${HOME}/cice"
+          rm -rf "${HOME}/cice"
+          ln -s "${GITHUB_WORKSPACE}" "${HOME}/cice"
           mkdir -p ${HOME}/cice-dirs/runs ${HOME}/cice-dirs/baseline ${HOME}/cice-dirs/input
 #          ls -al ${HOME}/
 #          ls -al ${GITHUB_WORKSPACE}/
