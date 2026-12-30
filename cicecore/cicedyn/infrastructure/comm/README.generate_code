@@ -17,7 +17,7 @@ The recommended usage is described below.
 
 1. Verify the current version of generate_HaloUpdate.sh and generate_GatherScatter.sh
  
-  cd cicecore/cicedyn/infrastructure/comm/mpi
+  cd cicecore/cicedyn/infrastructure/comm
    ./generate_HaloUpdate.sh
    ./generate_GatherScatter.sh
 

@@ -136,9 +136,10 @@
           algo_nonlin, fpfunc_andacc, dim_andacc, reltol_andacc, &
           damping_andacc, start_andacc, use_mean_vrel, ortho_type
       use ice_transport_driver, only: advection, conserv_check
-      use ice_restoring, only: restore_ice, restore_data, restore_mask, &
-          restore_width, restore_timescale, restore_flds, num_restore_flds, &
-          max_restore_flds
+      use ice_restoring, only: restore_ice, restore_data, restore_files, restore_cycling, &
+          restore_startdate, restore_stopdate, debug_restore, &
+          restore_mask, restore_width, restore_timescale, restore_flds, restore_ext, &
+          num_restore_flds, max_restore_flds, num_restore_files, max_restore_files
       use ice_timers, only: timer_stats
       use ice_memusage, only: memory_stats
       use ice_fileunits, only: goto_nml
@@ -304,9 +305,11 @@
         ustar_min,      emissivity,      iceruf,        iceruf_ocn,     &
         fbot_xfer_type, update_ocn_f,    l_mpond_fresh, tfrz_option,    &
         saltflux_option,ice_ref_salinity,cpl_frazil,    congel_freeze,  &
-        restore_ice,    restore_data,    restore_mask,  restore_width,  &
-        restore_timescale,               restore_flds,                  &
-        oceanmixed_ice, restore_ocn,     trestore,                      &
+        restore_ice,    restore_mask,    restore_data,  restore_width,  &
+        restore_cycling,debug_restore,                                  &
+        restore_startdate,               restore_stopdate,              &
+        restore_timescale,               restore_files, restore_flds,   &
+        oceanmixed_ice, restore_ocn,     trestore,      restore_ext,    &
         precip_units,   default_season,                                 &
         wave_spec_type, nfreq,           wave_height_type,              &
         dt_wavefracture,                                                &
@@ -604,11 +607,17 @@
       ocn_data_dir    = 'unknown_ocn_data_dir'
       oceanmixed_file = 'unknown_oceanmixed_file' ! ocean forcing data
       restore_ocn     = .false.   ! restore sst if true
-      trestore        = 90._dbl_kind ! restoring timescale, days (0 instantaneous)
+      trestore        = 90._dbl_kind ! SST restoring timescale, days (0 instantaneous)
+      debug_restore   = .false.   ! restore ice state in interior if true
       restore_ice     = .false.   ! restore ice state in interior if true
-      restore_flds    = ''        ! interior fields to restore
       restore_data    = 'unknown' ! restoring dataset
-      restore_mask    = 'unknown' ! interior restoring mask type
+      restore_files(:)= 'unknown' ! restoring files
+      restore_flds    = ''        ! interior fields to restore
+      restore_ext     = .false.   ! restore files extended grid
+      restore_mask    = 'none'    ! interior restoring mask type
+      restore_cycling = 'none'    ! restoring data cycling option
+      restore_startdate = 'unset' ! restoring data start date
+      restore_stopdate  = 'unset' ! restoring data stop date
       restore_width   = 0         ! interior restoring depth from edge
       restore_timescale = 0       ! interior restoring timescale parameter
       restart_mod     = 'none'    ! restart modification option
@@ -1253,12 +1262,21 @@
       call broadcast_scalar(oceanmixed_file,      master_task)
       call broadcast_scalar(restore_ocn,          master_task)
       call broadcast_scalar(trestore,             master_task)
+      call broadcast_scalar(debug_restore,        master_task)
       call broadcast_scalar(restore_ice,          master_task)
+      call broadcast_scalar(restore_data,         master_task)
+      call broadcast_scalar(restore_ext,          master_task)
       do n = 1,max_restore_flds
          call broadcast_scalar(restore_flds(n),   master_task)
       enddo
-      call broadcast_scalar(restore_data,         master_task)
+      do n = 1,max_restore_files
+         call broadcast_scalar(restore_files(n),  master_task)
+      enddo
+      call broadcast_scalar(restore_ext,          master_task)
       call broadcast_scalar(restore_mask,         master_task)
+      call broadcast_scalar(restore_cycling,      master_task)
+      call broadcast_scalar(restore_startdate,    master_task)
+      call broadcast_scalar(restore_stopdate,     master_task)
       call broadcast_scalar(restore_width,        master_task)
       call broadcast_scalar(restore_timescale,    master_task)
       call broadcast_scalar(debug_forcing,        master_task)
@@ -1549,29 +1567,6 @@
               'use ew_boundary_type=closed and/or ns_boundary_type=closed'
          endif
          abort_list = trim(abort_list)//":49"
-      endif
-
-      do n = 1,max_restore_flds
-         if (restore_flds(n) /= ''      .and. &
-             restore_flds(n) /= 'none'  .and. &
-             restore_flds(n) /= 'state' .and. &
-             restore_flds(n) /= 'aicen' .and. &
-             restore_flds(n) /= 'vicen' .and. &
-             restore_flds(n) /= 'vsnon' .and. &
-             restore_flds(n) /= 'trcrn' .and. &
-             restore_flds(n) /= 'velocity') then
-            if (my_task == master_task) then
-               write (nu_diag,*) subname,' ERROR: restore_flds not supported '//trim(restore_flds(n))
-            endif
-            abort_list = trim(abort_list)//":59"
-         endif
-      enddo
-
-      if (restore_ice .and. .not.(restart_ext)) then
-         if (my_task == master_task) then
-            write (nu_diag,*) subname,' ERROR: restore_ice requires restart_ext=T'
-         endif
-         abort_list = trim(abort_list)//":58"
       endif
 
       if (grid_ice == 'CD') then
@@ -2199,7 +2194,7 @@
          endif
       endif
 
-      ! "compress" restore_flds data
+      ! "compress" restore_flds and restore_files input
 
       num_restore_flds = 0
       do n = 1,max_restore_flds
@@ -2209,6 +2204,15 @@
          endif
       enddo
       restore_flds(num_restore_flds+1:max_restore_flds) = ''
+
+      num_restore_files = 0
+      do n = 1,max_restore_files
+         if (restore_files(n) /= '' .and. restore_files(n) /= 'unknown') then
+            num_restore_files = num_restore_files + 1
+            restore_files(num_restore_files) = restore_files(n)
+         endif
+      enddo
+      restore_files(num_restore_files+1:max_restore_files) = ''
 
       ! compute grid locations for thermo, u and v fields
 
@@ -3040,14 +3044,22 @@
                write(nu_diag,1000) ' trestore         = ', trestore
          endif
          write(nu_diag,1011) ' restore_ice      = ', restore_ice
+         write(nu_diag,1011) ' debug_restore    = ', debug_restore
          write(nu_diag,1031) ' restore_data     = ', trim(restore_data)
          if (restore_ice) then
+            write(nu_diag,1031) ' restore_cycling  = ', trim(restore_cycling)
+            write(nu_diag,1031) ' restore_startdate= ', trim(restore_startdate)
+            write(nu_diag,1031) ' restore_stopdate = ', trim(restore_stopdate)
             write(nu_diag,1031) ' restore_mask     = ', trim(restore_mask)
             write(nu_diag,1021) ' restore_width    = ', restore_width
             write(nu_diag,1000) ' restore_timescale= ', restore_timescale
             do n = 1,num_restore_flds
                write(nu_diag,1031) ' restore_flds     = ', trim(restore_flds(n))
             enddo
+            do n = 1,num_restore_files
+               write(nu_diag,1031) ' restore_files    = ', trim(restore_files(n))
+            enddo
+            write(nu_diag,1011) ' restore_ext      = ', restore_ext
          endif
 
          write(nu_diag,*) ' '

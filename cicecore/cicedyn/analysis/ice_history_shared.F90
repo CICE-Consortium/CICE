@@ -363,6 +363,9 @@
            f_fsurfn_ai = 'x' ,f_fcondtopn_ai='x', &
            f_fmelttn_ai= 'x', f_flatn_ai   = 'x', &
            f_fsensn_ai = 'x', &
+           f_aicenrestore = 'x', f_vicenrestore = 'x', &
+           f_vsnonrestore = 'x', &
+           f_uvelrestore  = 'x', f_vvelrestore = 'x', &
 !          f_field3dz  = 'x', &
            f_keffn_top = 'x', &
            f_Tinz      = 'x', f_Sinz       = 'x', &
@@ -544,6 +547,9 @@
            f_fsurfn_ai,f_fcondtopn_ai,&
            f_fmelttn_ai,f_flatn_ai,  &
            f_fsensn_ai, &
+           f_aicenrestore,f_vicenrestore, &
+           f_vsnonrestore, &
+           f_uvelrestore,f_vvelrestore, &
 !          f_field3dz,  &
            f_keffn_top, &
            f_Tinz,      f_Sinz,      &
@@ -755,6 +761,9 @@
            n_fmelttn_ai  , &
            n_flatn_ai    , &
            n_fsensn_ai   , &
+           n_aicenrestore, n_vicenrestore, &
+           n_vsnonrestore, &
+           n_uvelrestore , n_vvelrestore, &
 !          n_field3dz    , &
            n_keffn_top   , &
            n_Tinz        , n_Sinz      , &

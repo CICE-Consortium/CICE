@@ -70,7 +70,7 @@
           init_calendar, advance_timestep, calc_timesteps
       use ice_communicate, only: init_communicate, my_task, master_task
       use ice_diagnostics, only: init_diags
-      use ice_domain, only: init_domain_blocks, num_set_boundary_flds
+      use ice_domain, only: init_domain_blocks, setboundary_ice
       use ice_domain_size, only: ncat, nfsd
       use ice_dyn_eap, only: init_eap
       use ice_dyn_evp, only: init_evp
@@ -171,7 +171,7 @@
       call init_forcing_ocn(dt) ! initialize sss and sst from data
       call init_state           ! initialize the ice state
       call init_transport       ! initialize horizontal transport
-      if (restore_ice .or. num_set_boundary_flds > 0) call ice_restoring_init ! restoring on boundary or interior
+      if (restore_ice .or. setboundary_ice) call ice_restoring_init ! restoring on boundary or interior
 
       call icepack_query_parameters(skl_bgc_out=skl_bgc, z_tracers_out=z_tracers, &
           wave_spec_out=wave_spec, snw_aging_table_out=snw_aging_table)
