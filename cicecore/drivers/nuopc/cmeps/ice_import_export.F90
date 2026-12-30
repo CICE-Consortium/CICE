@@ -651,6 +651,28 @@ contains
     call state_getimport(importState, 'So_dhdy', output=aflds, index=6, rc=rc)
     if (ChkErr(rc,__LINE__,u_FILE_u)) return
 
+    ! Vector fields come in on T grid, but are oriented geographically
+    ! need to rotate to pop-grid FIRST using ANGLET
+    ! then do the halo update, as the sign of vectors on the pop-grid
+    ! changes across the tripole fold
+    ! use ANGLET which is on the T grid !
+
+    !$OMP PARALLEL DO PRIVATE(iblk,i,j,n,workx,worky)
+    do iblk = 1, nblocks
+       do n = 1, nfldv, 2    ! x and y components are consecutive in aflds
+          do j = 1,ny_block
+             do i = 1,nx_block
+                workx = aflds(i,j,n  ,iblk)
+                worky = aflds(i,j,n+1,iblk)
+                aflds(i,j,n  ,iblk) = workx*cos(ANGLET(i,j,iblk)) & ! rotate to align with model i,j
+                                    + worky*sin(ANGLET(i,j,iblk))
+                aflds(i,j,n+1,iblk) = worky*cos(ANGLET(i,j,iblk)) &
+                                    - workx*sin(ANGLET(i,j,iblk))
+             enddo  !i
+          enddo     !j
+       enddo        !n
+    enddo           !iblk
+    !$OMP END PARALLEL DO
 
     if (.not.prescribed_ice) then
        call t_startf ('cice_imp_halo')
@@ -662,11 +684,11 @@ contains
     do iblk = 1, nblocks
        do j = 1,ny_block
           do i = 1,nx_block
-             uocn (i,j,iblk)   = aflds(i,j, 1,iblk)
+             uocn (i,j,iblk)   = aflds(i,j, 1,iblk) ! currents, m/s
              vocn (i,j,iblk)   = aflds(i,j, 2,iblk)
-             uatm (i,j,iblk)   = aflds(i,j, 3,iblk)
+             uatm (i,j,iblk)   = aflds(i,j, 3,iblk) ! wind velocity, m/s
              vatm (i,j,iblk)   = aflds(i,j, 4,iblk)
-             ss_tltx(i,j,iblk) = aflds(i,j, 5,iblk)
+             ss_tltx(i,j,iblk) = aflds(i,j, 5,iblk) ! sea sfc tilt, m/m
              ss_tlty(i,j,iblk) = aflds(i,j, 6,iblk)
           enddo  !i
        enddo     !j
@@ -771,42 +793,18 @@ contains
     end if
 
     !-----------------------------------------------------------------
-    ! rotate zonal/meridional vectors to local coordinates
     ! compute data derived quantities
     !-----------------------------------------------------------------
 
-    ! Vector fields come in on T grid, but are oriented geographically
-    ! need to rotate to pop-grid FIRST using ANGLET
-    ! then interpolate to the U-cell centers  (otherwise we
-    ! interpolate across the pole)
-    ! use ANGLET which is on the T grid !
-
     call t_startf ('cice_imp_ocn')
 
-    !$OMP PARALLEL DO PRIVATE(iblk,i,j,workx,worky)
+    !$OMP PARALLEL DO PRIVATE(iblk,i,j)
     do iblk = 1, nblocks
 
        do j = 1,ny_block
           do i = 1,nx_block
              ! ocean
-             workx      = uocn  (i,j,iblk) ! currents, m/s
-             worky      = vocn  (i,j,iblk)
-
-             uocn(i,j,iblk) = workx*cos(ANGLET(i,j,iblk)) & ! rotate to align with model i,j
-                            + worky*sin(ANGLET(i,j,iblk))
-             vocn(i,j,iblk) = worky*cos(ANGLET(i,j,iblk)) &
-                            - workx*sin(ANGLET(i,j,iblk))
-
-             workx      = ss_tltx  (i,j,iblk)           ! sea sfc tilt, m/m
-             worky      = ss_tlty  (i,j,iblk)
-
-             ss_tltx(i,j,iblk) = workx*cos(ANGLET(i,j,iblk)) & ! rotate to align with model i,j
-                               + worky*sin(ANGLET(i,j,iblk))
-             ss_tlty(i,j,iblk) = worky*cos(ANGLET(i,j,iblk)) &
-                               - workx*sin(ANGLET(i,j,iblk))
-
              sst(i,j,iblk) = sst(i,j,iblk) - Tffresh       ! sea sfc temp (C)
-
              sss(i,j,iblk) = max(sss(i,j,iblk),c0)
 
           enddo
@@ -832,35 +830,15 @@ contains
 
     call t_stopf ('cice_imp_ocn')
 
-    ! Interpolate ocean dynamics variables from T-cell centers to
-    ! U-cell centers.
-
-    if (.not.prescribed_ice) then
-       call t_startf ('cice_imp_t2u')
-       call ice_HaloUpdate(uocn, halo_info, field_loc_center, field_type_vector)
-       call ice_HaloUpdate(vocn, halo_info, field_loc_center, field_type_vector)
-       call ice_HaloUpdate(ss_tltx, halo_info, field_loc_center, field_type_vector)
-       call ice_HaloUpdate(ss_tlty, halo_info, field_loc_center, field_type_vector)
-       call t_stopf ('cice_imp_t2u')
-    end if
-
     ! Atmosphere variables are needed in T cell centers in
     ! subroutine stability and are interpolated to the U grid
     ! later as necessary.
 
     call t_startf ('cice_imp_atm')
-    !$OMP PARALLEL DO PRIVATE(iblk,i,j,workx,worky)
+    !$OMP PARALLEL DO PRIVATE(iblk,i,j)
     do iblk = 1, nblocks
        do j = 1, ny_block
           do i = 1, nx_block
-
-             ! atmosphere
-             workx      = uatm(i,j,iblk) ! wind velocity, m/s
-             worky      = vatm(i,j,iblk)
-             uatm (i,j,iblk) = workx*cos(ANGLET(i,j,iblk)) & ! convert to POP grid
-                             + worky*sin(ANGLET(i,j,iblk))   ! note uatm, vatm, wind
-             vatm (i,j,iblk) = worky*cos(ANGLET(i,j,iblk)) & ! are on the T-grid here
-                             - workx*sin(ANGLET(i,j,iblk))
 
              wind (i,j,iblk) = sqrt(uatm(i,j,iblk)**2 + vatm(i,j,iblk)**2)
              fsw  (i,j,iblk) = swvdr(i,j,iblk) + swvdf(i,j,iblk) &

@@ -97,3 +97,11 @@ smoke          tx1m    16x1       reprosum,run10day,gridc  smoke_tx1m_32x1_gridc
 #smoke          gbox80  8x1        debug,boxopen,kmtislands,boxforcee,run1day,evp1d,gridc smoke_gbox80_8x1_boxforcee_boxopen_debug_gridc_kmtislands_run1day
 #smoke          gbox80  8x1        debug,boxopen,kmtislands,boxforcee,run1day,nghost2,evp1d,gridc smoke_gbox80_8x1_boxforcee_boxopen_debug_gridc_kmtislands_nghost2_run1day
 
+
+# wind stress from forcing instead of calculated, on a tripole grid
+smoke          tx1m    32x1       reprosum,run5day,strairforce
+smoke          tx1m    32x1       reprosum,run5day,strairforce,gridc
+smoke          tx1m    32x1       reprosum,run5day,strairforce,gridcd
+smoke          tx1m    16x1       reprosum,run5day,strairforce,cmplogrest          smoke_tx1m_32x1_reprosum_run5day_strairforce
+smoke          tx1m    16x1       reprosum,run5day,strairforce,gridc,cmplogrest    smoke_tx1m_32x1_gridc_reprosum_run5day_strairforce
+smoke          tx1m    16x1       reprosum,run5day,strairforce,gridcd,cmplogrest   smoke_tx1m_32x1_gridcd_reprosum_run5day_strairforce
