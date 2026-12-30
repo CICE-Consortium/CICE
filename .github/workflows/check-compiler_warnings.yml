@@ -46,6 +46,23 @@ jobs:
           echo "CONDA_PREFIX=${{ steps.micromamba.outputs.environment-path }}" >> $GITHUB_ENV
           echo "${{ steps.micromamba.outputs.environment-path }}/bin" >> $GITHUB_PATH
 
+      - name: check conda env
+        shell: /bin/bash {0}
+        run: |
+          which clang
+          clang --version
+          which gcc
+          gcc --version
+          which gfortran
+          gfortran --version
+          which mpicc
+          mpicc --version
+          which mpifort
+          mpifort --version
+          mpifort -show
+          which make
+          make --version
+      
       - name: build cice with warnings enabled
         shell: /bin/csh -e {0}
         run: |
