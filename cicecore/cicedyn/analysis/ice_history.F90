@@ -3381,8 +3381,6 @@
              call accum_hist_field(n_vsnon-n2D      , iblk, ncat_hist, vsnon    (:,:,1:ncat_hist,iblk), a3Dc)
          if (f_snowfracn(1:1) /= 'x') &
              call accum_hist_field(n_snowfracn-n2D  , iblk, ncat_hist, snowfracn(:,:,1:ncat_hist,iblk), a3Dc)
-         if (f_snowfracn(1:1) /= 'x') &
-             call accum_hist_field(n_snowfracn-n2D  , iblk, ncat_hist, snowfracn(:,:,1:ncat_hist,iblk), a3Dc)
          if (f_keffn_top(1:1) /= 'x') &
              call accum_hist_field(n_keffn_top-n2D  , iblk, ncat_hist, keffn_top(:,:,1:ncat_hist,iblk), a3Dc)
          if (f_fsurfn_ai   (1:1) /= 'x') then
