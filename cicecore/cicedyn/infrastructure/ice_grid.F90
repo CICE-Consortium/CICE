@@ -28,7 +28,9 @@
       use ice_constants, only: c0, c1, c1p5, c2, c4, c20, c180, c360, &
           p5, p25, radius, cm_to_m, &
           field_loc_center, field_loc_NEcorner, field_loc_Nface, field_loc_Eface, &
-          field_type_scalar, field_type_vector, field_type_angle
+          field_loc_noupdate, &
+          field_type_scalar, field_type_vector, field_type_angle, &
+          field_type_noupdate
       use ice_communicate, only: my_task, master_task
       use ice_blocks, only: block, get_block, nx_block, ny_block, nghost, &
           ew_boundary_type, ns_boundary_type
@@ -1964,21 +1966,23 @@
 
       ! Get bounds of grid boxes for each block as follows:
       ! (1) SW corner, (2) SE corner, (3) NE corner, (4) NW corner
+      ! noupdate: history gathers the interior only, so these ghost
+      ! cells are never read and have no location to be correct at.
       call scatter_global(work_bounds, G_corners(1:nx_global, 1:ny_global), &
                          master_task, distrb_info, &
-                         field_loc_NEcorner, field_type_scalar)
+                         field_loc_noupdate, field_type_noupdate)
       bounds(1,:,:,:) = work_bounds(:,:,:)
       call scatter_global(work_bounds, G_corners(2:nx_global+1, 1:ny_global), &
                          master_task, distrb_info, &
-                         field_loc_NEcorner, field_type_scalar)
+                         field_loc_noupdate, field_type_noupdate)
       bounds(2,:,:,:) = work_bounds(:,:,:)
       call scatter_global(work_bounds, G_corners(2:nx_global+1, 2:ny_global+1), &
                          master_task, distrb_info, &
-                         field_loc_NEcorner, field_type_scalar)
+                         field_loc_noupdate, field_type_noupdate)
       bounds(3,:,:,:) = work_bounds(:,:,:)
       call scatter_global(work_bounds, G_corners(1:nx_global, 2:ny_global+1), &
                          master_task, distrb_info, &
-                         field_loc_NEcorner, field_type_scalar)
+                         field_loc_noupdate, field_type_noupdate)
       bounds(4,:,:,:) = work_bounds(:,:,:)
 
       end subroutine mom_bounds
