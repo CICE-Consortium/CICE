@@ -2,7 +2,8 @@
 
  module ice_broadcast
 
-!  This module contains all the broadcast routines.  This
+!  This module contains all the broadcast routines, and send_to_master
+!  for sending from one task to the master task only.  This
 !  particular version contains MPI versions of these routines.
 !
 ! author: Phil Jones, LANL
@@ -10,7 +11,8 @@
 
 #ifndef NO_MPI
    use mpi   ! MPI Fortran module
-   use ice_communicate, only: mpiR8, mpiR4, MPI_COMM_ICE
+   use ice_communicate, only: mpiR8, mpiR4, MPI_COMM_ICE, &
+                              my_task, master_task, mpitag_master
 #endif
    use ice_kinds_mod
    use ice_exit, only: abort_ice
@@ -20,7 +22,8 @@
    private
 
    public  :: broadcast_scalar,         &
-              broadcast_array
+              broadcast_array,          &
+              send_to_master
 
 !-----------------------------------------------------------------------
 !
@@ -49,6 +52,12 @@
                       broadcast_array_real_3d, &
                       broadcast_array_int_3d,  &
                       broadcast_array_log_3d
+   end interface
+
+   interface send_to_master
+     module procedure send_to_master_dbl,    &
+                      send_to_master_dbl_1d, &
+                      send_to_master_dbl_2d
    end interface
 
 !***********************************************************************
@@ -760,6 +769,133 @@ subroutine broadcast_array_log_1d(array, root_pe)
 !-----------------------------------------------------------------------
 
  end subroutine broadcast_array_log_3d
+
+!***********************************************************************
+
+ subroutine send_to_master_dbl(scalar, src_pe)
+
+!  Sends a dbl scalar from one processor (src_pe) to the master task.
+
+   integer (int_kind), intent(in) :: &
+     src_pe            ! processor number to send from
+
+   real (dbl_kind), intent(inout) :: &
+     scalar            ! scalar to be sent
+
+!-----------------------------------------------------------------------
+!
+!  local variables
+!
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   integer (int_kind) :: ierr
+   integer (int_kind) :: status(MPI_STATUS_SIZE)
+#endif
+   character(len=*), parameter :: subname = '(send_to_master_dbl)'
+
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   if (src_pe == master_task) return
+
+   if (my_task == src_pe) then
+      call MPI_SEND(scalar, 1, mpiR8, master_task, mpitag_master, &
+                    MPI_COMM_ICE, ierr)
+   elseif (my_task == master_task) then
+      call MPI_RECV(scalar, 1, mpiR8, src_pe, mpitag_master, &
+                    MPI_COMM_ICE, status, ierr)
+   endif
+#endif
+
+!-----------------------------------------------------------------------
+
+ end subroutine send_to_master_dbl
+
+!***********************************************************************
+
+ subroutine send_to_master_dbl_1d(array, src_pe)
+
+!  Sends a vector dbl variable from one processor (src_pe) to the master
+!  task.
+
+   integer (int_kind), intent(in) :: &
+     src_pe            ! processor number to send from
+
+   real (dbl_kind), dimension(:), intent(inout) :: &
+     array             ! array to be sent
+
+!-----------------------------------------------------------------------
+!
+!  local variables
+!
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   integer (int_kind) :: ierr
+   integer (int_kind) :: status(MPI_STATUS_SIZE)
+#endif
+   character(len=*), parameter :: subname = '(send_to_master_dbl_1d)'
+
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   if (src_pe == master_task) return
+
+   if (my_task == src_pe) then
+      call MPI_SEND(array, size(array), mpiR8, master_task, mpitag_master, &
+                    MPI_COMM_ICE, ierr)
+   elseif (my_task == master_task) then
+      call MPI_RECV(array, size(array), mpiR8, src_pe, mpitag_master, &
+                    MPI_COMM_ICE, status, ierr)
+   endif
+#endif
+
+!-----------------------------------------------------------------------
+
+ end subroutine send_to_master_dbl_1d
+
+!***********************************************************************
+
+ subroutine send_to_master_dbl_2d(array, src_pe)
+
+!  Sends a 2d dbl array from one processor (src_pe) to the master task.
+
+   integer (int_kind), intent(in) :: &
+     src_pe            ! processor number to send from
+
+   real (dbl_kind), dimension(:,:), intent(inout) :: &
+     array             ! array to be sent
+
+!-----------------------------------------------------------------------
+!
+!  local variables
+!
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   integer (int_kind) :: ierr
+   integer (int_kind) :: status(MPI_STATUS_SIZE)
+#endif
+   character(len=*), parameter :: subname = '(send_to_master_dbl_2d)'
+
+!-----------------------------------------------------------------------
+
+#ifndef NO_MPI
+   if (src_pe == master_task) return
+
+   if (my_task == src_pe) then
+      call MPI_SEND(array, size(array), mpiR8, master_task, mpitag_master, &
+                    MPI_COMM_ICE, ierr)
+   elseif (my_task == master_task) then
+      call MPI_RECV(array, size(array), mpiR8, src_pe, mpitag_master, &
+                    MPI_COMM_ICE, status, ierr)
+   endif
+#endif
+
+!-----------------------------------------------------------------------
+
+ end subroutine send_to_master_dbl_2d
 
 !***********************************************************************
 

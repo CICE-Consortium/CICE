@@ -63,6 +63,7 @@
           diag_file, print_global, print_points, latpnt, lonpnt, &
           debug_model, debug_model_step, debug_model_task, &
           debug_model_i, debug_model_j, debug_model_iblk
+      use ice_diagnostics_netcdf, only: diagnc_avg
       use ice_domain, only: close_boundaries
       use ice_domain_size, only: &
           ncat, nilyr, nslyr, nblyr, nfsd, nfreq, &
@@ -72,8 +73,10 @@
       use ice_calendar, only: &
           year_init, month_init, day_init, sec_init, &
           istep0, histfreq_unit, histfreq_n, histfreq_base, &
-          dumpfreq_unit, dumpfreq_n, diagfreq_n, dumpfreq_base, &
+          dumpfreq_unit, dumpfreq_n, diagfreq_n, diagfreq_unit, dumpfreq_base, &
+          diagncfreq_unit, diagncfreq_n, &
           npt, dt, ndtd, days_per_year, use_leap_years, &
+          dt_wavefracture, &
           write_ic, dump_last, runlen_unit, runlen_n, write_histrest, lower_case
       use ice_arrays_column, only: oceanmixed_ice
       use ice_restart_column, only: &
@@ -99,6 +102,7 @@
           atm_data_format, ocn_data_format, atm_data_version, &
           bgc_data_type, &
           ocn_data_type, ocn_data_dir, wave_spec_file,  &
+          wave_spec_files, wave_spec_timefreq, &
           oceanmixed_file, restore_ocn, trestore, &
           ice_data_type, ice_data_conc, ice_data_dist, &
           snw_filename, &
@@ -210,7 +214,8 @@
         restart_root,   restart_stride, restart_iotasks, restart_rearranger, &
         restart_deflate, restart_chunksize, restart_mod, write_histrest,&
         pointer_file,   dumpfreq_unit,  dumpfreq_n,      dump_last,     &
-        diagfreq_n,     diag_type,      diag_file,       history_format,&
+        diagfreq_n,     diagfreq_unit,  diagncfreq_unit, diagncfreq_n,  &
+        diagnc_avg,     diag_type,      diag_file,       history_format,&
         history_root,   history_stride, history_iotasks, history_rearranger, &
         hist_time_axis,                                                 &
         print_global,   print_points,   latpnt,          lonpnt,        &
@@ -304,6 +309,7 @@
         oceanmixed_ice, restore_ocn,     trestore,                      &
         precip_units,   default_season,                                 &
         wave_spec_type, nfreq,           wave_height_type,              &
+        dt_wavefracture,                                                &
         atm_data_type,  ocn_data_type,   bgc_data_type, fe_data_type,   &
         ice_data_type,  ice_data_conc,   ice_data_dist,                 &
         fyear_init,     ycycle,          wave_spec_file,restart_coszen, &
@@ -345,6 +351,10 @@
       npt_unit = ' '         ! deprecated, runlen_unit
       npt = -99              ! deprecated, runlen_n
       diagfreq = -99         ! deprecated, diagfreq_n
+      diagfreq_unit = '1'    ! units of diagfreq_n 'y', 'm', 'd', 'n', 'h', 's', '1'
+      diagncfreq_unit = 'x'   ! netcdf hemispheric diagnostics frequency unit, 'x' off
+      diagncfreq_n = 1        ! netcdf hemispheric diagnostics frequency count
+      diagnc_avg = .true.    ! if true, netcdf diagnostics are time averages
       debug_model  = .false. ! debug output
       debug_model_step = 0   ! debug model after this step number
       debug_model_i = -1     ! debug model local i index
@@ -579,6 +589,7 @@
       ice_ref_salinity = 4.0_dbl_kind ! Ice reference salinity for coupling
       oceanmixed_ice  = .false.   ! if true, use internal ocean mixed layer
       wave_height_type= 'internal'! type of wave height forcing
+      dt_wavefracture = -1.0_dbl_kind ! wave fracture interval (s), -1: every timestep (dt)
       wave_spec_type  = 'none'    ! type of wave spectrum forcing
       nfreq           = 25        ! number of wave frequencies
       wave_spec_file  = ' '       ! wave forcing file name
@@ -709,6 +720,8 @@
 
          runlen_unit = lower_case(runlen_unit)
          npt_unit = lower_case(npt_unit)
+         diagfreq_unit = lower_case(diagfreq_unit)
+         diagncfreq_unit = lower_case(diagncfreq_unit)
          do n = 1, max_nstrm
             histfreq_unit(n) = lower_case(histfreq_unit(n))
             histfreq(n) = lower_case(histfreq(n))
@@ -996,6 +1009,10 @@
       call broadcast_scalar(runlen_n,             master_task)
       call broadcast_scalar(runlen_unit,          master_task)
       call broadcast_scalar(diagfreq_n,           master_task)
+      call broadcast_scalar(diagfreq_unit,        master_task)
+      call broadcast_scalar(diagncfreq_unit,      master_task)
+      call broadcast_scalar(diagncfreq_n,         master_task)
+      call broadcast_scalar(diagnc_avg,           master_task)
       call broadcast_scalar(debug_model,          master_task)
       call broadcast_scalar(debug_model_step,     master_task)
       call broadcast_scalar(debug_model_i,        master_task)
@@ -1216,6 +1233,7 @@
       call broadcast_scalar(precip_units,         master_task)
       call broadcast_scalar(oceanmixed_ice,       master_task)
       call broadcast_scalar(wave_height_type,     master_task)
+      call broadcast_scalar(dt_wavefracture,      master_task)
       call broadcast_scalar(wave_spec_type,       master_task)
       call broadcast_scalar(wave_spec_file,       master_task)
       call broadcast_scalar(nfreq,                master_task)
@@ -1944,6 +1962,40 @@
          abort_list = trim(abort_list)//":75"
       endif
 
+      if (len_trim(diagfreq_unit) /= 1 .or. scan(diagfreq_unit(1:1),'ymdhsn1') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagfreq_unit: '//trim(diagfreq_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1'
+         endif
+         abort_list = trim(abort_list)//":76"
+      endif
+
+      if (diagncfreq_n < 0) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagncfreq_n must be 0 (off) or more: ',diagncfreq_n
+         endif
+         abort_list = trim(abort_list)//":79"
+      elseif (diagncfreq_n == 0) then
+         diagncfreq_unit = 'x'   ! off, like diagfreq_n = 0
+      endif
+
+      if (len_trim(diagncfreq_unit) /= 1 .or. scan(diagncfreq_unit(1:1),'ymdhsn1x') /= 1) then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: bad value for diagncfreq_unit: '//trim(diagncfreq_unit)
+            write(nu_diag,*) subname//' ERROR:   allowed values: y,m,d,h,s,n,1,x'
+         endif
+         abort_list = trim(abort_list)//":77"
+      endif
+
+#ifndef USE_NETCDF
+      if (diagncfreq_unit /= 'x') then
+         if (my_task == master_task) then
+            write(nu_diag,*) subname//' ERROR: diagncfreq_unit requires USE_NETCDF'
+         endif
+         abort_list = trim(abort_list)//":78"
+      endif
+#endif
+
       do n = 1,max_nstrm
          if (histfreq_base(n) /= 'init' .and. histfreq_base(n) /= 'zero') then
             write (nu_diag,*) subname//' ERROR: bad value for histfreq_base, allowed values: init, zero: '//trim(histfreq_base(n))
@@ -2085,6 +2137,10 @@
       if (icepack_warnings_aborted()) call abort_ice(error_message=subname//'Icepack Abort1', &
          file=__FILE__, line=__LINE__)
 
+      ! dt_wavefracture = -1 : wave fracture every timestep (default)
+      ! dt_wavefracture =  0 : wave fracture at the wave forcing record times
+      if (dt_wavefracture < c0) dt_wavefracture = dt
+
       wave_spec = .false.
       if (tr_fsd) then
          if (trim(wave_spec_type) /= 'none') then
@@ -2098,9 +2154,47 @@
             endif
          endif
          if (.not.(wave_spec)) then
-            write (nu_diag,*) 'WARNING: tr_fsd=T but wave_spec=F - not recommended'
-            if (trim(wave_height_type) /= 'none') then
-               write (nu_diag,*) 'WARNING: Wave_spec=F, wave_height_type/=none, wave_sig_ht = 0'
+            if (my_task == master_task) then
+               write (nu_diag,*) 'WARNING: tr_fsd=T but wave_spec=F - not recommended'
+               if (trim(wave_height_type) /= 'none') then
+                  write (nu_diag,*) 'WARNING: Wave_spec=F, wave_height_type/=none, wave_sig_ht = 0'
+               endif
+            endif
+         endif
+         ! dt_wavefracture must be a whole number of model timesteps (or 0)
+         if (dt_wavefracture /= c0 .and. (nint(dt_wavefracture/dt) < 1 .or. &
+             abs(dt_wavefracture - real(nint(dt_wavefracture/dt),kind=dbl_kind)*dt) > 1.0e-6_dbl_kind*dt)) then
+            if (my_task == master_task) then
+               write (nu_diag,*) 'ERROR: dt_wavefracture must be 0 or a positive multiple of dt'
+               write (nu_diag,*) 'ERROR: dt_wavefracture, dt = ',dt_wavefracture, dt
+            endif
+            abort_list = trim(abort_list)//":71"
+         endif
+      endif
+
+      !-----------------------------------------------------------------
+      ! A wave spectrum file with its own 'time' and 'wavefreq' variables
+      ! defines nfreq and the frequencies, so check the file here, before
+      ! any array dimensioned with nfreq is allocated.
+      !-----------------------------------------------------------------
+      if (wave_spec .and. (trim(wave_spec_type) == 'constant' .or. &
+                           trim(wave_spec_type) == 'random')) call wave_spec_files
+
+      ! dt_wavefracture = 0 needs a wave forcing time axis (checked in wave_spec_files)
+      if (tr_fsd .and. dt_wavefracture == c0 .and. .not. (wave_spec .and. wave_spec_timefreq)) then
+         if (my_task == master_task) then
+            write (nu_diag,*) 'ERROR: dt_wavefracture = 0 requires a wave_spec_file with time and wavefreq variables'
+         endif
+         abort_list = trim(abort_list)//":72"
+      endif
+
+      ! Check if wave_spec_type is set but no floe size distribution (tr_fsd)
+      if (trim(wave_spec_type) /= 'none') then
+         if (.not.(tr_fsd)) then
+            if (my_task == master_task) then
+               write (nu_diag,*) &
+                  "WARNING: tr_fsd=F but wave_spec_type/=none " // &
+                  "- wave spectrum not used"
             endif
          endif
       endif
@@ -2135,7 +2229,7 @@
          if (my_task == master_task) then
             write(nu_diag,*) subname//' ERROR: unknown grid_ice: '//trim(grid_ice)
          endif
-         abort_list = trim(abort_list)//":64"
+         abort_list = trim(abort_list)//":73"
       endif
 
       grid_atm_thrm = 'T'
@@ -2665,6 +2759,16 @@
                write(nu_diag,1030) ' wave_spec_type   = ', trim(wave_spec_type),trim(tmpstr2)
             endif
             write(nu_diag,1020) ' nfreq            = ', nfreq,' : number of wave spectral forcing frequencies'
+            if (dt_wavefracture == c0) then
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture, &
+                  ' : wave fracture at the wave forcing record times, interval-integrated'
+            elseif (dt_wavefracture > dt) then
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture, &
+                  ' : seconds between wave fracture computations, interval-integrated'
+            else
+               write(nu_diag,1002) ' dt_wavefracture  = ', dt_wavefracture,' : wave fracture computed every timestep'
+            endif
+
             if (trim(wave_height_type) == 'internal') then
                tmpstr2 = ' : use internally generated wave height'
             elseif (trim(wave_height_type) == 'coupled') then
@@ -2826,6 +2930,10 @@
          write(nu_diag,1031) ' runlen_unit      = ', trim(runlen_unit)
          write(nu_diag,1021) ' runlen_n         = ', runlen_n
          write(nu_diag,1021) ' diagfreq_n       = ', diagfreq_n
+         write(nu_diag,1031) ' diagfreq_unit    = ', trim(diagfreq_unit)
+         write(nu_diag,1031) ' diagncfreq_unit  = ', trim(diagncfreq_unit)
+         write(nu_diag,1021) ' diagncfreq_n     = ', diagncfreq_n
+         write(nu_diag,1011) ' diagnc_avg       = ', diagnc_avg
          write(nu_diag,1011) ' print_global     = ', print_global
          write(nu_diag,1011) ' print_points     = ', print_points
          write(nu_diag,1011) ' debug_model      = ', debug_model
