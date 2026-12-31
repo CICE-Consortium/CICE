@@ -5107,6 +5107,8 @@
 
       !----------------------------------------------------------------
       ! extrapolate on global grid to get edge values
+      ! the scatter is for those edge values; noupdate because history
+      ! gathers the interior only and the ghost cells are never read
       !----------------------------------------------------------------
 
       if (my_task == master_task) then
@@ -5128,7 +5130,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latu_bounds(2,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = latu_bounds(3,:,:,:)
@@ -5145,7 +5147,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latu_bounds(3,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = latu_bounds(4,:,:,:)
@@ -5158,7 +5160,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latu_bounds(4,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lonu_bounds(2,:,:,:)
@@ -5171,7 +5173,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonu_bounds(2,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lonu_bounds(3,:,:,:)
@@ -5188,7 +5190,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonu_bounds(3,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lonu_bounds(4,:,:,:)
@@ -5201,7 +5203,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonu_bounds(4,:,:,:) = work1(:,:,:)
 
       deallocate(work_g2, stat=ierr)
@@ -5316,6 +5318,8 @@
 
       !----------------------------------------------------------------
       ! extrapolate on global grid to get edge values
+      ! the scatter is for those edge values; noupdate because history
+      ! gathers the interior only and the ghost cells are never read
       !----------------------------------------------------------------
 
       if (my_task == master_task) then
@@ -5337,7 +5341,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latn_bounds(1,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = latn_bounds(3,:,:,:)
@@ -5350,7 +5354,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latn_bounds(3,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = latn_bounds(4,:,:,:)
@@ -5367,7 +5371,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       latn_bounds(4,:,:,:) = work1(:,:,:)
 
       ! lonn_bounds
@@ -5382,7 +5386,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonn_bounds(1,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lonn_bounds(3,:,:,:)
@@ -5395,7 +5399,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonn_bounds(3,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lonn_bounds(4,:,:,:)
@@ -5412,7 +5416,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lonn_bounds(4,:,:,:) = work1(:,:,:)
 
       ! late_bounds
@@ -5427,7 +5431,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       late_bounds(1,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = late_bounds(2,:,:,:)
@@ -5444,7 +5448,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       late_bounds(2,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = late_bounds(3,:,:,:)
@@ -5457,7 +5461,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       late_bounds(3,:,:,:) = work1(:,:,:)
 
       ! lone_bounds
@@ -5472,7 +5476,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lone_bounds(1,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lone_bounds(2,:,:,:)
@@ -5489,7 +5493,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lone_bounds(2,:,:,:) = work1(:,:,:)
 
       work1(:,:,:) = lone_bounds(3,:,:,:)
@@ -5502,7 +5506,7 @@
       endif
       call scatter_global(work1, work_g2, &
                           master_task, distrb_info, &
-                          field_loc_NEcorner, field_type_scalar)
+                          field_loc_noupdate, field_type_noupdate)
       lone_bounds(3,:,:,:) = work1(:,:,:)
 
       deallocate(work_g2, stat=ierr)
