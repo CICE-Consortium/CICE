@@ -911,7 +911,7 @@
 
       use ice_arrays_column, only: wave_spectrum, wave_sig_ht, &
           d_afsd_wave, wavefreq, dwavefreq, wavefrac_interval
-      use ice_calendar, only: istep1, dt_wavefracture
+      use ice_calendar, only: istep1, ndt_wavefracture
       use ice_domain_size, only: nfreq
       use ice_state, only: trcrn, aicen, aice, vice
       use ice_timers, only: ice_timer_start, ice_timer_stop, timer_column, &
@@ -940,16 +940,16 @@
 
       !-----------------------------------------------------------------
       ! Option for update FSD less often to increase computational speed:
-      !    dt_wavefracture = dt (the default). Update every time step
-      !    dt_wavefracture > dt: fracture is computed every dt_wavefracture seconds
+      !    ndt_wavefracture = 1 (the default). Update every time step
+      !    ndt_wavefracture > 1: fracture is computed every ndt_wavefracture steps
       !                      and applied over dt_wavefracture to conserve
       !                      total fracture
-      !    dt_wavefracture = 0: fracture is computed at the wave forcing record
+      !    ndt_wavefracture = 0: fracture is computed at the wave forcing record
       !                      times and applied over the time since the previous
       !                      record (allows an uneven time axis)
       !-----------------------------------------------------------------
 
-      if (dt_wavefracture == c0) then
+      if (ndt_wavefracture == 0) then
          if (wavefrac_interval <= c0) then
             ! no wave record reached: no change to the FSD this timestep
             d_afsd_wave(:,:,:,:) = c0
@@ -957,7 +957,7 @@
          endif
          dt_wave = wavefrac_interval
       else
-         nstep_wave = max(nint(dt_wavefracture/dt),1)
+         nstep_wave = max(ndt_wavefracture,1)
 
          if (nstep_wave > 1) then
             if (mod(istep1, nstep_wave) /= 0) then

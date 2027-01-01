@@ -240,10 +240,10 @@ A ``wave_spec_file`` without ``time`` and/or ``wavefreq`` is read once, from the
 at the start time, with the hardwired Icepack frequencies, and kept constant during the run.
 
 Wave fracture is the computationally expensive part of the FSD. How often it is computed is set
-by the namelist variable ``dt_wavefracture`` (in seconds):
+by the namelist variable ``ndt_wavefracture`` (in timesteps):
 
-- ``-1`` (default): every timestep.
-- ``>0``: every ``dt_wavefracture`` seconds (has to be a multiple of ``dt``), on the last timestep
+- ``1`` (default): every timestep.
+- ``>1``: every ``ndt_wavefracture*dt`` seconds, on the last timestep
   of each interval, using the wave spectrum at that time. The fracture is applied over the whole
   interval, so the total fracture is conserved while the cost is reduced accordingly.
 - ``0``: at the time records of the ``wave_spec_file`` (requires ``time`` and ``wavefreq`` in the file).
