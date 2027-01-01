@@ -1,0 +1,83 @@
+name: Compiler Warnings Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-warnings:
+    name: "Check New Compiler Warnings"
+    runs-on: ubuntu-latest
+    continue-on-error: true  # Advisory mode during initial rollout; remove to enforce
+
+    steps:
+      - name: install linux tcsh
+        shell: /bin/bash {0}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tcsh
+
+      - name: clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: create directories
+        shell: /bin/bash {0}
+        run: |
+          ln -s "${GITHUB_WORKSPACE}" "${HOME}/cice"
+          mkdir -p "${HOME}/cice-dirs/runs" "${HOME}/cice-dirs/baseline" "${HOME}/cice-dirs/input"
+
+      - name: setup conda env
+        id: micromamba
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-file: configuration/scripts/machines/environment.yml
+          cache-environment: true
+          cache-environment-key: env-${{ runner.os }}-${{ hashFiles('configuration/scripts/machines/environment.yml') }}
+          init-shell: none
+
+      - name: activate conda env
+        shell: /bin/bash {0}
+        run: |
+          echo "CONDA_PREFIX=${{ steps.micromamba.outputs.environment-path }}" >> $GITHUB_ENV
+          echo "${{ steps.micromamba.outputs.environment-path }}/bin" >> $GITHUB_PATH
+
+      - name: check conda env
+        shell: /bin/bash {0}
+        run: |
+          which clang
+          clang --version
+          which gcc
+          gcc --version
+          which gfortran
+          gfortran --version
+          which mpicc
+          mpicc --version
+          which mpifort
+          mpifort --version
+          mpifort -show
+          which make
+          make --version
+      
+      - name: build cice with warnings enabled
+        shell: /bin/csh -e {0}
+        run: |
+          cd $HOME/cice
+          ./cice.setup -m conda -e linux -c case_warn --pes 2x2 -s diag1,debug
+          cd case_warn
+          echo "FFLAGS += -Wall -Wextra" >> Macros.conda_linux
+          ./cice.build
+
+      - name: check for new compiler warnings
+        shell: /bin/bash {0}
+        run: |
+          cd $HOME/cice
+          git fetch origin "${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+          python3 .github/scripts/check_build_compile_warnings.py \
+            "$HOME/cice/case_warn" \
+            --base "${GITHUB_BASE_REF}" \
+            --pattern "cice.bldlog"
