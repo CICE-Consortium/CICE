@@ -236,6 +236,31 @@ setup_nml
    "", "``y``", "write history every ``histfreq_n`` years", ""
    "", "``1``", "write history every ``histfreq_n`` time step", ""
    "", "``n``", "write history on day ``histfreq_n``", ""
+<<<<<<< HEAD
+<<<<<<< HEAD
+   "``histfreq_base``", "``init``", "history output frequency relative to year_init, month_init, day_init", "'zero','zero','zero','zero','zero'"
+   "", "``zero``", "history output frequency relative to year-month-day of 0000-01-01", ""
+   "``histfile_freq``", "character array", "frequency of new history files for each stream, time samples between are grouped in one file", "``x,x,x,x,x``"
+   "", "``1``", "new file every ``histfile_freq_n`` timesteps", ""
+   "", "``d``", "new file every ``histfile_freq_n`` days", ""
+   "", "``h``", "new file every ``histfile_freq_n`` hours", ""
+   "", "``m``", "new file every ``histfile_freq_n`` months", ""
+   "", "``x``", "one time sample per file", ""
+   "", "``y``", "new file every ``histfile_freq_n`` years", ""
+   "``histfile_freq_n``", "integer array", "number of ``histfile_freq`` intervals in each history file", "1,1,1,1,1"
+   "``histfreq_n``", "integer array", "frequency history output is written with ``histfreq``", "1,1,1,1,1"
+=======
+>>>>>>> 0d40a56550841a45d2661931d8351d6b0839b65f
+=======
+   "``histfile_unit``", "character array", "frequency of new history files for each stream, time samples between are grouped in one file", "``x,x,x,x,x``"
+   "", "``1``", "new file every ``histfile_n`` timesteps", ""
+   "", "``d``", "new file every ``histfile_n`` days", ""
+   "", "``h``", "new file every ``histfile_n`` hours", ""
+   "", "``m``", "new file every ``histfile_n`` months", ""
+   "", "``x``", "one time sample per file", ""
+   "", "``y``", "new file every ``histfile_n`` years", ""
+   "``histfile_n``", "integer array", "number of ``histfile_unit`` intervals in each history file", "1,1,1,1,1"
+>>>>>>> 8363bba2d6d10f12c668a2924ecb26b2a505ddc6
    "``history_chunksize``", "integer array", "chunksizes (x,y) for history output (hdf5 only)", "0,0"
    "``history_deflate``", "integer", "compression level (0 to 9) for history output (hdf5 only)", "0"
    "``history_dir``", "string", "path to history output directory", "'./'"
