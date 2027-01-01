@@ -1,0 +1,97 @@
+name: Retry failed Test CICE
+
+on:
+  workflow_run:
+    workflows: ["GHActions"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: retry-cice-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry-failed:
+    if: >-
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check matrix jobs and rerun if appropriate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          EXPECTED_JOBS: 3
+          MAX_RETRIES: 2
+        run: |
+          set -euo pipefail
+
+          RUN_INFO=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}")
+
+          ATTEMPT=$(echo "$RUN_INFO" | jq -r '.run_attempt')
+
+          echo "Run: ${RUN_ID}"
+          echo "Attempt: ${ATTEMPT}"
+
+          if [ "$ATTEMPT" -gt "$MAX_RETRIES" ]; then
+            echo "Maximum retries reached."
+            exit 0
+          fi
+
+          JOBS=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?filter=latest&per_page=100")
+
+          # Select the CICE matrix jobs
+          MATRIX=$(echo "$JOBS" | jq \
+            '[.jobs[] | select(.name | startswith("CICETesting"))]')
+
+          TOTAL=$(echo "$MATRIX" | jq 'length')
+
+          echo "Found ${TOTAL} CICE matrix jobs:"
+          echo "$MATRIX" | jq -r \
+            '.[] | "\(.name): \(.conclusion) | runner_id: \(.runner_id) | steps: \(.steps | length)"'
+
+          if [ "$TOTAL" -ne "$EXPECTED_JOBS" ]; then
+            echo "Expected ${EXPECTED_JOBS} matrix jobs, found ${TOTAL}."
+            echo "Skipping retry."
+            exit 0
+          fi
+
+          # Count successful and failed jobs
+          PASSED=$(echo "$MATRIX" | jq \
+            '[.[] | select(.conclusion == "success")] | length')
+
+          FAILED=$((TOTAL - PASSED))
+
+          # Failed jobs that actually started executing
+          STARTED_FAILED=$(echo "$MATRIX" | jq \
+            '[.[] |
+              select(.conclusion != "success" and ((.runner_id // 0) != 0 or ((.steps // []) | length) > 0))
+            ] | length')
+
+          echo "Matrix jobs: ${TOTAL}"
+          echo "Passed: ${PASSED}"
+          echo "Failed: ${FAILED}"
+          echo "Failed after starting: ${STARTED_FAILED}"
+
+          # Decide whether to retry
+          if [ "$FAILED" -eq 0 ]; then
+            echo "All matrix jobs passed, not retrying."
+
+          elif [ "$STARTED_FAILED" -gt 0 ]; then
+            echo "At least one job failed after starting, not retrying."
+
+          else
+            case "$ATTEMPT" in
+              1) DELAY=60 ;;
+              *) DELAY=120 ;;
+            esac
+
+            echo "Rerunning failed matrix jobs."
+            echo "Waiting ${DELAY} seconds before retry..."
+            sleep "$DELAY"
+
+            gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          fi

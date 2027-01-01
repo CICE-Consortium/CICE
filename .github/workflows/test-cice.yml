@@ -22,6 +22,11 @@ env:
 permissions:
   contents: read
 
+# Kill active workflow on a new push for PRs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/ghactions') }}
+
 defaults:
   run:
     shell: /bin/csh -e {0}
@@ -84,7 +89,8 @@ jobs:
       - name: create directories
         shell: /bin/bash {0}
         run: |
-          ln -s "${GITHUB_WORKSPACE}/../CICE" "${HOME}/cice"
+          rm -rf "${HOME}/cice"
+          ln -s "${GITHUB_WORKSPACE}" "${HOME}/cice"
           mkdir -p ${HOME}/cice-dirs/runs ${HOME}/cice-dirs/baseline ${HOME}/cice-dirs/input
 #          ls -al ${HOME}/
 #          ls -al ${GITHUB_WORKSPACE}/
